@@ -53,6 +53,14 @@ jobs:
           sha256sum dist/*.whl | awk '{print $1}' > "$FINATHINK_BROWSER_ARTIFACT_DIR/wheel.sha256"
           test -n "$(find "$FINATHINK_BROWSER_ARTIFACT_DIR" -name '*.png' -print -quit)"
           (cd "$FINATHINK_BROWSER_ARTIFACT_DIR" && zip -qr "$GITHUB_WORKSPACE/evidence/first-report-browser.zip" . -i '*.png' 'browser-results.xml' 'wheel.sha256')
+      - name: Keep first-use diagnostics on failure
+        if: failure() && matrix.label == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-report-browser-diagnostics
+          path: ${{ runner.temp }}/first-report-browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: install-${{ matrix.label }}

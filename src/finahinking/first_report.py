@@ -92,7 +92,7 @@ def _guide(app, initial, trial):
 <header class="first-guide-header"><h1>第一份研究报告</h1>
 <p>用一段日频行情，检验价格动量，查看费用与历史回撤。研究在本机运行，完成后可带走一份离线 HTML。</p></header>
 <div class="first-guide-columns"><section aria-labelledby="start-source-title"><h2 id="start-source-title">选择数据来源</h2>
-<fieldset id="start-sources"><legend class="sr-only">准备报告所用的行情</legend>
+<fieldset id="start-sources" disabled><legend class="sr-only">准备报告所用的行情</legend>
 <div class="first-choice"><h3>先用内置样例</h3>
 <p>60 条合成行情，同一组数据可以重复实验。无需账号、模型或网络。</p>
 <button type="button" id="start-sample" class="first-primary">准备内置样例</button></div>
@@ -115,7 +115,7 @@ def _guide(app, initial, trial):
 <section id="start-review" class="first-review" aria-labelledby="start-review-title">
 <h2 id="start-review-title" tabindex="-1">核对并生成报告</h2><p class="first-question">{QUESTION}</p>
 <input type="hidden" name="_csrf" value="{escape(app.csrf_token)}">
-<p id="start-status" role="status" aria-live="polite">还没有选择数据。准备样例或导入自己的行情后，先核对来源和检查结果。</p>
+<p id="start-status" role="status" aria-live="polite">正在加载本地研究操作…</p>
 <p id="start-error" class="first-error" role="alert" tabindex="-1" hidden></p>
 <div id="start-facts" hidden><dl><dt>数据来源</dt><dd id="start-origin"></dd><dt>研究范围</dt><dd id="start-scope"></dd></dl>
 <p id="start-declaration"></p><details class="first-details"><summary>查看快照指纹与口径</summary>

@@ -192,6 +192,7 @@ def check(wheel, previous, work):
         run([sys.executable, "-I", "-m", "venv", venv], work)
     python = env / "bin/python"
     old_python = old_env / "bin/python"
+    print("Installing candidate and published baseline in fresh environments", flush=True)
     candidate = install(python, wheel, work)
     previous_deps = install(old_python, previous, work)
     require(previous_deps["finathink"] == PREVIOUS_VERSION, "Wrong previous version")
@@ -199,12 +200,14 @@ def check(wheel, previous, work):
     document = json.loads(FIXTURE.read_text(encoding="utf-8"))
     journeys = {}
     for kind, source in [("offline_sample", None), ("supplied_file", document)]:
+        print(f"Producing first report: {kind}", flush=True)
         with local_app(python, work / kind / "app.sqlite3") as app:
             journeys[kind] = produce(app, kind, document=source, first_use=True)
     require(journeys["offline_sample"]["snapshot_ref"] != journeys["supplied_file"]["snapshot_ref"],
             "Two routes reused the same inputs")
 
     old_db = work / "old workspace" / "private.db"
+    print("Creating historical report and connection with the previous wheel", flush=True)
     with local_app(old_python, old_db) as app:
         app.json("/api/data/connections", {"connection_id": "journey-feed", "display_name": "Install trial",
                  "base_url": "https://example.test/prices", "auth_mode": "no_auth",
@@ -219,6 +222,7 @@ def check(wheel, previous, work):
     state = old_python.with_name("finathink-state")
     upgraded = work / "new workspace"
     rollback = work / "rollback.zip"
+    print("Upgrading the historical workspace", flush=True)
     result = json.loads(run([state, "upgrade", "--db", old_db, "--backup", rollback, "--to", upgraded, "--json"], work))
     require(result["status"] == "upgraded" and Path(result["db"]) == upgraded / "app.sqlite3", "Wrong upgrade result")
     with local_app(old_python, upgraded / "app.sqlite3") as app:
@@ -229,6 +233,7 @@ def check(wheel, previous, work):
 
     restores = {}
     for name, archive in [("previous_format", legacy), ("rollback", rollback), ("current", current)]:
+        print(f"Verifying and reopening backup: {name}", flush=True)
         inspection = json.loads(run([state, "verify", "--archive", archive, "--json"], work))
         require(inspection["status"] == "verified" and inspection["file_count"] > 1, "Archive not verified")
         target = work / ("restore " + name)

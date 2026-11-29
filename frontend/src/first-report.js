@@ -238,7 +238,8 @@ export function mountFirstReport(root) {
       instrument = initial.instrument;
       ready(initial.readiness, false);
     } else {
-      root.dataset.state = 'EMPTY';
+      state('EMPTY', '还没有选择数据。准备样例或导入自己的行情后，先核对来源和检查结果。');
+      busy(false);
     }
   } catch (error) { failure(error); }
 }

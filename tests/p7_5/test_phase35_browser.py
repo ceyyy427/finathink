@@ -243,3 +243,37 @@ def test_return_to_active_job_without_another_post(http_app, observed_page, rest
     state(page, "COMPLETED")
     assert len(writes) == count and service.list_jobs()["total"] == 1
     expect(page.locator("#start-download")).to_be_visible()
+
+
+def test_source_controls_wait_for_handlers_after_trial_navigation(http_app, observed_page):
+    app, base = http_app
+    page, _, _ = observed_page
+    page.set_viewport_size({"width": 375, "height": 812})
+    app._data_connections.save(DataConnectionConfig("prices", "已保存接口", "https://feed.example/prices",
+                                                   None, "no_auth", {"close": "px"}))
+    page.goto(base + "/start/trial")
+    trial = page.locator("input[name=trial]").input_value()
+    person = page.get_by_label("匿名参与编号").input_value()
+    assert page.request.post(base + "/start/trial/enroll", data={"_csrf": app.csrf_token, "trial": trial,
+        "participant": person, "kind": "automation", "consent": False}).ok
+    page.goto(base + "/start/trial?trial=" + trial)
+    pending, posts = [], []
+    page.route("**/assets/finathink-research.js", lambda route: pending.append(route))
+    page.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
+    page.get_by_role("link", name="进入本次首跑指南").click(no_wait_after=True)
+    sample = page.get_by_role("button", name="准备内置样例")
+    expect(sample).to_be_visible()
+    assert pending
+    try:
+        assert sample.is_disabled()
+        for control in ("#start-file", "#start-import", "#start-symbol", "#start-capture", "#start-submit"):
+            assert page.locator(control).is_disabled()
+        expect(page.locator("#start-status")).to_contain_text("正在加载")
+        assert not posts and not app.research_service.snapshots.list_snapshots()
+    finally:
+        pending[0].continue_()
+    sample.click()
+    state(page, "READY")
+    assert [urlsplit(url).path for url in posts] == ["/api/research/snapshots/sample", "/api/research/readiness"]
+    expect(page.locator("#start-submit")).to_be_enabled()
+    assert parse_qs(urlsplit(page.url).query)["trial"] == [trial] and app.research_service.list_jobs()["total"] == 0
