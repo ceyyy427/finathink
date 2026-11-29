@@ -74,7 +74,7 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
-## 0.4.0 - 2026-11-29
+## 0.4.1 - 2026-11-29
 
 - CSV 行情支持中文与自定义列映射，确认预览后生成与同内容 JSON 一致的行情快照。
 - 筛选结果可继续做逐窗排名后验检验。纸面持仓可对比指定基准，并按同一观察区间分解相关性和波动贡献。

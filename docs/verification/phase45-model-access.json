@@ -34,7 +34,7 @@
       "manifest_sha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
       "weight_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
       "answer_sha256": "d4d7854d2239157a1a9c3f614475afea60dfeb460b97e14f04337aef9357a2f4",
-      "duration_ms": 1479,
+      "duration_ms": 1474,
       "wire_requests": [
         {
           "http_status": 200,
@@ -108,7 +108,7 @@
       "manifest_sha256": "e0979632db5a88d1a53884cb2a941772d10ff5d055aabaa6801c4e36f3a6c2d7",
       "weight_sha256": "aabd4debf0c8f08881923f2c25fc0fdeed24435271c2b3e92c4af36704040dbc",
       "answer_sha256": "7cbb70816bb7a0e48a3df3d3b2a8bd7a0b37334ef74d80440999ff897392318f",
-      "duration_ms": 7015,
+      "duration_ms": 6802,
       "wire_requests": [
         {
           "http_status": 200,
@@ -180,7 +180,7 @@
       "manifest_sha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
       "weight_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
       "answer_sha256": "08ac4eee76a5bb394242b44389ad4ae3f4105bb90d73c055b5e377a73f4a409f",
-      "duration_ms": 1272,
+      "duration_ms": 1587,
       "wire_requests": [
         {
           "http_status": 200,
@@ -303,7 +303,7 @@
       "official_account_verified": false,
       "data_mode": null,
       "evidence_digest": null,
-      "duration_ms": 2113,
+      "duration_ms": 1039,
       "wire_requests": [
         {
           "http_status": 401,
@@ -337,7 +337,7 @@
       "official_account_verified": false,
       "data_mode": null,
       "evidence_digest": null,
-      "duration_ms": 1317,
+      "duration_ms": 3496,
       "wire_requests": [
         {
           "http_status": 401,
@@ -351,11 +351,11 @@
       "inference_post_dispatched": false
     }
   ],
-  "finathink_version": "0.4.0",
+  "finathink_version": "0.4.1",
   "python_version": "3.11.18",
   "system": "Darwin",
   "machine": "arm64",
-  "started_at": "2026-11-29T11:52:47.965209+00:00",
+  "started_at": "2026-11-29T12:32:30.796949+00:00",
   "ollama_version": "0.35.0",
-  "completed_at": "2026-11-29T11:53:03.530642+00:00"
+  "completed_at": "2026-11-29T12:32:47.568797+00:00"
 }
