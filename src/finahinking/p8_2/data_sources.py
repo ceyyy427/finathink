@@ -16,7 +16,7 @@ class MissingPriceFields(ValueError):
         super().__init__("missing required fields: " + ", ".join(self.fields))
 
 
-def snapshot_from_batch(batch, *, as_of=None, adjustment: str = "UNKNOWN", calendar: str = "UNKNOWN", units=None, asset_classes=None) -> DatasetSnapshot:
+def snapshot_from_batch(batch, *, as_of=None, adjustment: str = "UNKNOWN", calendar: str = "UNKNOWN", units=None, asset_classes=None, provider: str = "user-api") -> DatasetSnapshot:
     """Capture normalized user prices without inventing missing OHLCV or PIT."""
 
     from finahinking.data.units import snapshot_asset_classes, snapshot_units
@@ -41,7 +41,7 @@ def snapshot_from_batch(batch, *, as_of=None, adjustment: str = "UNKNOWN", calen
             **{key: record[key] for key in required},
             amount=record.get("amount"), available_at=record.get("available_at"),
             industry=record.get("industry"), suspended=record.get("suspended"),
-            source=batch.connection_id, provider="user-api",
+            source=batch.connection_id, provider=provider,
             retrieved_at=batch.retrieved_at, adapter_version="user-snapshot.v1",
         ))
     if asset_classes and set(asset_classes) != {row.instrument for row in observations}:
@@ -52,7 +52,7 @@ def snapshot_from_batch(batch, *, as_of=None, adjustment: str = "UNKNOWN", calen
         observations=tuple(observations), mode="CAPTURED", as_of=as_of,
         provenance={
             "connection_id": batch.connection_id, "source": batch.connection_id,
-            "provider": "user-api", "source_declaration": batch.source_declaration,
+            "provider": provider, "source_declaration": batch.source_declaration,
             "data_fingerprint": batch.data_fingerprint,
             "retrieved_at": batch.retrieved_at.isoformat(),
             "quality_issues": list(batch.quality_issues), "pit_status": batch.pit_available,

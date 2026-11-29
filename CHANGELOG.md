@@ -74,6 +74,12 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.2.9 - 2026-11-28
+
+- 新用户从「第一份研究报告」选择离线示例、自有行情文件或已保存的数据连接，核对研究范围后生成、打开并下载 HTML。
+- 工作区维护命令支持单独校验备份和在新目录升级旧工作区。发布流程分别在 macOS 与 Linux 安装同一份 wheel，核对升级及恢复前后的历史报告和连接配置。
+- 试用者可在本地自愿记录完成情况、遇阻环节和维护者协助情况，并自行导出匿名回执。[安装、升级与试用指南](docs/INSTALL_FIRST_REPORT.md)
+
 ## 0.2.8 - 2026-11-27
 
 - 模型与 Codex 研究台支持按角色预览发送材料，核对模型与预算后授权单次研究。任务记录分别展示传输状态、用量、原始证据匹配与需复核的观察。

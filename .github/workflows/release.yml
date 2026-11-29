@@ -59,20 +59,40 @@ jobs:
     with:
       artifact: release-dist
 
+  install-journey:
+    needs: build
+    uses: ./.github/workflows/install-journey.yml
+    with:
+      artifact: release-dist
+
   publish:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: portable-replay
+    needs: [portable-replay, install-journey]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: release-dist
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: install-*
+          merge-multiple: true
+          path: dist
+      - name: Assemble verified installation materials
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS)
+          python scripts/check_release_receipts.py dist
+          cp docs/INSTALL_FIRST_REPORT.md dist/finathink-install-guide.md
+          cp scripts/first_report_blocker.html dist/first_report_blocker.html
+          cp tests/fixtures/first_report/synthetic_prices.json dist/first-report-prices.json
+          (cd dist && sha256sum -- ./*.whl ./*.tar.gz ./*.zip ./*.json ./*.md ./*.html > SHA256SUMS && sha256sum --check SHA256SUMS)
       - name: Publish verified artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum --check SHA256SUMS)
-          gh release create "${GITHUB_REF_NAME}" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+          gh release create "${GITHUB_REF_NAME}" dist/* --repo "$GITHUB_REPOSITORY" --title "Finathink ${GITHUB_REF_NAME}" --generate-notes --verify-tag

@@ -1,0 +1,61 @@
+name: First report and workspace upgrade
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Installed journey on ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: linux, runner: ubuntu-latest}
+          - {label: macos, runner: macos-15}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+      - name: Fetch the previous published wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.2.8 --repo ceyyy427/finathink --pattern 'finathink-0.2.8-py3-none-any.whl' --dir previous
+      - name: First reports, historical workspace upgrade, restore and catalog search
+        run: python -I scripts/check_install_upgrade.py --wheel dist/*.whl --previous-wheel previous/*.whl --output evidence/install-${{ matrix.label }}.json
+      - name: Install wheel and Chromium for the browser trial
+        if: matrix.label == 'linux'
+        run: |
+          python -m pip install dist/*.whl 'pytest>=8,<10' 'playwright>=1.61,<1.62'
+          python -m playwright install --with-deps --only-shell chromium
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends fonts-wqy-microhei
+      - name: Run first-use browser regression against the installed wheel
+        if: matrix.label == 'linux'
+        env:
+          FINATHINK_REQUIRE_BROWSER: '1'
+          FINATHINK_BROWSER_ARTIFACT_DIR: ${{ runner.temp }}/first-report-browser
+        run: |
+          python -m pytest -q -o pythonpath='' tests/p7_5/test_phase35_browser.py tests/p7_5/test_first_report_trial_browser.py --junitxml="$FINATHINK_BROWSER_ARTIFACT_DIR/browser-results.xml"
+          sha256sum dist/*.whl | awk '{print $1}' > "$FINATHINK_BROWSER_ARTIFACT_DIR/wheel.sha256"
+          test -n "$(find "$FINATHINK_BROWSER_ARTIFACT_DIR" -name '*.png' -print -quit)"
+          (cd "$FINATHINK_BROWSER_ARTIFACT_DIR" && zip -qr "$GITHUB_WORKSPACE/evidence/first-report-browser.zip" . -i '*.png' 'browser-results.xml' 'wheel.sha256')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: install-${{ matrix.label }}
+          path: evidence/*
+          if-no-files-found: error
+          retention-days: 14
