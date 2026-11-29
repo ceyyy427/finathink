@@ -7,6 +7,7 @@ from .atlas_workspace import RUNS, VIEWS, render_runs
 
 ASSETS = {"research-atlas.css": "text/css; charset=utf-8", "atlas-labs.css": "text/css; charset=utf-8",
           "research-labs.css": "text/css; charset=utf-8", "research-labs.js": "text/javascript; charset=utf-8",
+          "casebook.js": "text/javascript; charset=utf-8",
           "first-report.css": "text/css; charset=utf-8",
           "model-workbench.css": "text/css; charset=utf-8", "strategy-validation.css": "text/css; charset=utf-8", "research-serif.woff2": "font/woff2"}
 

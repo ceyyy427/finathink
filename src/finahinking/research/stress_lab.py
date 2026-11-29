@@ -1,39 +1,29 @@
 """Single-currency, long-only price stress on a frozen point-in-time snapshot."""
 
 import math
-import re
-from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from itertools import pairwise
 
-from finahinking.data.panel_contracts import panel_time, reference
-from finahinking.data.units import snapshot_units
+from finahinking.data.panel_contracts import panel_time
 
+from . import portfolio_daily
+from .portfolio_daily import (
+    balanced_weights,
+    canonical_holdings,
+    percent_number,
+    price_currency,
+    quote_calendar,
+)
 from .risk_runtime import empirical_cvar
 
+StressInputError = portfolio_daily.PortfolioInputError
+MAX_HOLDINGS = portfolio_daily.MAX_HOLDINGS
 VERSION = "portfolio-stress.v1"
-MAX_HOLDINGS = 20
 MIN_INTERVALS = 20
 _FIELDS = {"snapshot_ref", "as_of", "holdings", "cash_pct", "loss_budget_pct"}
 _HUNDRED = Decimal(100)
 _ZERO = Decimal(0)
-
-
-class StressInputError(ValueError):
-    """A repair instruction suitable for both the native form and the API."""
-
-
-def _number(value, label, lower, upper=None):
-    if type(value) not in (int, float):
-        raise StressInputError(f"{label}需要填写有限数值，单位为百分数。")
-    try:
-        finite = math.isfinite(value)
-    except OverflowError:
-        finite = False
-    if not finite or value < lower or (upper is not None and value > upper):
-        raise StressInputError(f"{label}超出范围。请核对百分数、符号与价格下限。")
-    return float(value) if value else 0.0
 
 
 def _output(value):
@@ -46,80 +36,14 @@ def _output(value):
 def _inputs(snapshot, values):
     if not isinstance(values, dict) or set(values) != _FIELDS:
         raise StressInputError("请提交快照、截止时点、证券持仓、现金权重和损失预算。")
-    if reference(values["snapshot_ref"]) != snapshot.fingerprint:
-        raise StressInputError("快照指纹不匹配，请重新选择行情。")
-    clock = values["as_of"]
-    if (not isinstance(clock, str) or len(clock) > 48 or not re.fullmatch(
-            r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})", clock)):
-        raise StressInputError("截止时点需要带时区的 ISO 日期时间，例如 2026-05-08T16:15:00Z。")
-    cutoff = panel_time(clock)
-    cash = _number(values["cash_pct"], "现金权重", 0, 100)
-    budget = _number(values["loss_budget_pct"], "损失预算", 0, 100)
-    positions = values["holdings"]
-    if not isinstance(positions, list) or len(positions) > MAX_HOLDINGS:
-        raise StressInputError(f"持仓应为至多 {MAX_HOLDINGS} 项的数组，全现金组合使用空数组。")
-    instruments = set(snapshot.instruments)
-    classes = snapshot.provenance.get("asset_classes")
-    holdings, seen = [], set()
-    for position in positions:
-        if not isinstance(position, dict) or set(position) != {"instrument", "weight_pct", "shock_pct"}:
-            raise StressInputError("每项持仓需要标的代码、权重百分数和假设涨跌百分数。")
-        asset = position["instrument"]
-        if not isinstance(asset, str) or asset not in instruments or asset in seen:
-            raise StressInputError("持仓代码必须来自所选快照，每个代码只能填写一次。")
-        seen.add(asset)
-        weight = _number(position["weight_pct"], "持仓权重", 0, 100)
-        shock = _number(position["shock_pct"], "假设涨跌", -100)
-        if weight:
-            if not isinstance(classes, dict) or classes.get(asset) not in ("EQUITY", "ETF"):
-                raise StressInputError("持仓需要在快照中声明为股票或 ETF。请在数据准备页补齐资产类别。")
-            holdings.append({"instrument": asset, "weight_pct": weight, "shock_pct": shock})
-    total = sum((Decimal(str(row["weight_pct"])) for row in holdings), Decimal(str(cash)))
-    if abs(total - _HUNDRED) > Decimal("1e-12"):
-        raise StressInputError("证券权重与现金权重合计必须为 100%。请同时调整现金栏。")
-    return {"snapshot_ref": values["snapshot_ref"], "as_of": cutoff.isoformat(),
-            "holdings": sorted(holdings, key=lambda row: row["instrument"]),
-            "cash_pct": cash, "loss_budget_pct": budget}
-
-
-def _price_basis(snapshot):
-    try:
-        units = snapshot_units(snapshot.provenance.get("units"))
-    except (TypeError, ValueError):
-        units = {}
-    currency = units.get("price_currency")
-    if not currency or currency == "UNKNOWN":
-        raise StressInputError("组合需要统一且已声明的价格币种。请先在数据准备页核对行情单位。")
-    if snapshot.provenance.get("adjustment") != "RAW":
-        raise StressInputError("请使用已声明 RAW 原始价格口径的快照，以核对共同区间的收盘价。")
-    return currency
+    clean = canonical_holdings(snapshot, values, shocks=True)
+    clean["loss_budget_pct"] = percent_number(values["loss_budget_pct"], "损失预算", 0, 100)
+    return clean
 
 
 def _history(snapshot, weights_pct, cutoff):
     weights = {asset: float(weight / _HUNDRED) for asset, weight in weights_pct.items()}
-    # Only visible observations can create an evaluation date or break an interval.
-    # The snapshot contract sorts each asset by instant. The last visible mark wins.
-    marks = defaultdict(dict)
-    for row in snapshot.observations:
-        if (row.instrument in weights and row.available_at is not None
-                and row.timestamp <= row.available_at <= cutoff):
-            day = row.timestamp.tz_convert("UTC").date()
-            marks[day][row.instrument] = row
-    dates = sorted(marks)
-    usable = {day: {asset: row.close for asset, row in rows.items() if row.suspended is False}
-              for day, rows in marks.items()}
-    common = {day for day in dates if len(usable[day]) == len(weights)}
-    by_asset = []
-    for asset in weights:
-        visible_days = [day for day in dates if asset in marks[day]]
-        usable_days = [day for day in visible_days if asset in usable[day]]
-        by_asset.append({
-            "instrument": asset, "visible_dates": len(visible_days), "usable_dates": len(usable_days),
-            "suspended_dates": sum(marks[day][asset].suspended is True for day in visible_days),
-            "unknown_suspension_dates": sum(marks[day][asset].suspended is None for day in visible_days),
-            "first_usable_date": usable_days[0].isoformat() if usable_days else None,
-            "last_usable_date": usable_days[-1].isoformat() if usable_days else None,
-        })
+    dates, usable, common, by_asset = quote_calendar(snapshot, weights, cutoff, snapshot_calendar=False)
     if any(row["visible_dates"] == 0 for row in by_asset):
         raise StressInputError("至少一项持仓在截止时点没有已公开的行情。请核对标的、可用时间和截止时点。")
     returns = []
@@ -192,18 +116,9 @@ def _reverse(holdings, portfolio_return, budget):
 def evaluate(snapshot, inputs):
     """Return the canonical recording inputs and their deterministic result."""
     clean = _inputs(snapshot, inputs)
-    currency = _price_basis(snapshot)
+    currency = price_currency(snapshot)
     holdings = clean["holdings"]
-    cash = Decimal(str(clean["cash_pct"]))
-    weights = {row["instrument"]: Decimal(str(row["weight_pct"])) for row in holdings}
-    # Recover the exact budget from decimal JSON representations of recurring
-    # fractions such as 100/3. _inputs rejects any material discrepancy.
-    rounding = _HUNDRED - sum(weights.values(), cash)
-    largest = max(weights, key=weights.get, default=None)
-    if largest is None or cash >= weights[largest]:
-        cash += rounding
-    else:
-        weights[largest] += rounding
+    weights, cash = balanced_weights(clean)
     budget = Decimal(str(clean["loss_budget_pct"]))
     classes = snapshot.provenance.get("asset_classes", {})
     class_weights = {"EQUITY": _ZERO, "ETF": _ZERO, "CASH": cash}

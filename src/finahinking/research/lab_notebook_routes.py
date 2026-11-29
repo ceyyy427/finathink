@@ -45,6 +45,15 @@ def _summary(item):
         return (f'<p>本次入围 {len(rows)} 项，排除 {len(result.get("excluded", []))} 项。</p>'
                 + _table(("名次", "标的", "分类", "综合得分"),
                          [[_val(r.get(k)) for k in ("rank", "instrument", "asset_class", "score")] for r in rows]))
+    if item["kind"] in {"forward", "benchmark", "diversification"}:
+        fields = {"forward": (("comparable_periods", "可比窗口数"), ("mean_spread", "最高组减最低组平均收益（比例）"),
+                              ("hit_rate", "正差窗口占比"), ("mean_rank_ic", "平均秩相关")),
+                  "benchmark": (("portfolio_mean_pct", "组合区间均值 (%)"), ("benchmark_mean_pct", "基准区间均值 (%)"),
+                                ("excess_mean_pct", "平均超额（百分点）"), ("tracking_error_pct", "跟踪误差 (%)")),
+                  "diversification": (("portfolio_volatility_pct", "组合波动 (%)"),
+                                      ("weighted_standalone_volatility_pct", "加权单项波动 (%)"),
+                                      ("diversification_ratio", "分散比"))}[item["kind"]]
+        return _table(("研究指标", "计算结果"), [(label, _val(result["summary"].get(key))) for key, label in fields])
     metrics = [("情景损益 (%)", result["scenario"].get("return_pct")),
                ("历史 VaR (%)", result["historical"].get("var_pct")),
                ("历史 ES (%)", result["historical"].get("es_pct")),
@@ -55,8 +64,9 @@ def _summary(item):
 def _detail(item):
     inputs, ref = item["inputs"], item["experiment_ref"]
     raw = json.dumps({"inputs": inputs, "result": item["result"]}, indent=2, sort_keys=True, ensure_ascii=False)
+    source = (f'<p>起始实验指纹 <code>{item["source_ref"]}</code></p>' if "source_ref" in item else "")
     return f'''<section class="lab-results"><h2>{KINDS[item['kind']]}</h2><p>研究截止 {_val(inputs['as_of'])}</p>
-{_summary(item)}<dl class="lab-facts"><div><dt>实验指纹</dt><dd><code>{ref}</code></dd></div><div><dt>行情指纹</dt><dd><code>{_val(inputs['snapshot_ref'])}</code></dd></div></dl>
+{_summary(item)}{source}<dl class="lab-facts"><div><dt>实验指纹</dt><dd><code>{ref}</code></dd></div><div><dt>行情指纹</dt><dd><code>{_val(inputs['snapshot_ref'])}</code></dd></div></dl>
 <details class="lab-card"><summary>展开全部输入、数值、依据和方法版本</summary><pre>{escape(raw)}</pre></details></section>'''
 
 
@@ -118,15 +128,26 @@ def _page(app, query, *, recalc=None, error=""):
         detail = _detail(item)
         params = {key: item["inputs"][key] for key in ("snapshot_ref", "as_of")}
         params["task"] = "window-explanation"
-        assets = item["result"]["rows"] if item["kind"] == "screen" else item["inputs"]["holdings"]
+        assets = item["result"].get("rows", []) if item["kind"] == "screen" else item["inputs"].get("holdings", [])
         if assets:
             params["instrument"] = assets[0]["instrument"]
         model_query = escape(urlencode(params), quote=True)
+        actions = [("打包这项研究", "/research/casebook?ref=" + selected)]
+        if "source_ref" in item:
+            actions.append(("查看起始实验", BASE + "?ref=" + item["source_ref"]))
+        if item["kind"] == "screen":
+            actions.extend([("验证这套排名", "/research/rank-validation?from_screen=" + selected),
+                            ("检验入围持仓", "/research/stress?from_screen=" + selected)])
+        if item["kind"] in {"stress", "benchmark", "diversification"}:
+            for kind in ("benchmark", "diversification"):
+                if kind != item["kind"]:
+                    actions.append((KINDS[kind], "/research/" + kind + "?from_experiment=" + selected))
+        next_steps = "".join(f'<a href="{link}">{label}</a>' for label, link in actions)
         options = "".join(f'<option value="{r["experiment_ref"]}">{KINDS[r["kind"]]} · {r["experiment_ref"][:12]}</option>'
                           for r in records if r["experiment_ref"] != selected)
         detail += f'''<div class="lab-actions"><form action="{BASE}" method="post"><input type="hidden" name="_csrf" value="{escape(app.csrf_token)}"><input type="hidden" name="ref" value="{selected}"><button>用冻结输入复算</button></form>
 <a download="finathink-{selected[:12]}.html" href="{BASE}/export?ref={selected}">下载离线 HTML</a>
-<a href="/research/model-access?{model_query}">解释这份行情</a></div>
+<a href="/research/model-access?{model_query}">解释这份行情</a>{next_steps}</div>
 <form action="{BASE}" method="get" class="lab-form lab-filter"><input type="hidden" name="ref" value="{selected}">
 <label>第二份档案的完整指纹<input name="compare" list="lab-other" required value="{escape(right)}" pattern="[a-f0-9]{{64}}" maxlength="64"></label>
 <datalist id="lab-other">{options}</datalist><button>逐项对比</button></form>'''

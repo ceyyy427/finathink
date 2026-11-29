@@ -275,8 +275,11 @@ def test_screener_handoff_is_read_only_and_limited_to_the_actual_candidates(app)
         return app.route("GET", BASE + "?" + urlencode([("from_screen", ref), *(("instrument", a) for a in assets)]))
     status, _, page = enter(["AAA"])
     assert status == 200 and "等权预填" in page and "组合压力结果" not in page
+    assert '从这份快照另选研究日期' in page and f'name="as_of" value="{as_of}" readonly' in page
     form = FormParser(page).values
     assert form["snapshot_ref"] == snapshot.fingerprint and form["as_of"] == as_of
+    invalid = app.route("POST", BASE, body={**form, "as_of": "2026-01-01T18:00:00Z"})
+    assert invalid[0] == 422 and "继承实验需要沿用" in invalid[2]
     assert float(form["weight.AAA"]) == 100 and float(form["weight.FUND"]) == 0
     both = FormParser(enter()[2]).values
     assert float(both["weight.AAA"]) == float(both["weight.FUND"]) == 50

@@ -192,35 +192,34 @@ def _example(records, active, units, adjustment, periods):
     return evidence
 
 
-def screen_experiment(snapshot, inputs):
-    """Return the canonical inputs together with the result for the local notebook."""
-    params = normalize_inputs(snapshot, inputs)
+def rank_visible(provenance, mode, params, effective, visible):
+    """Apply the screen to UTC daily bars already visible at this decision instant.
+
+    Each day's bars are ordered by observation time, as they are in a snapshot.
+    This also lets a historical study supply just its point-in-time view.
+    """
     requested = pd.Timestamp(params["as_of"])
-    effective = min(requested, snapshot.as_of.tz_convert("UTC"))
     active = {key for key, value in params["weights"].items() if value > 0}
     periods = params["lookback"]
     needed = periods + int(bool({"momentum", "volatility"} & active))
-    visible = defaultdict(lambda: defaultdict(list))
-    for row in snapshot.available_observations(effective):
-        visible[row.instrument][row.timestamp.tz_convert("UTC").date()].append(row)
     # Infer membership only from published rows. An explicitly requested symbol can
     # still be reported as missing without revealing whether it appears in the future.
     instruments = params["instruments"] or sorted(visible)
-    classes = snapshot.provenance.get("asset_classes")
+    classes = provenance.get("asset_classes")
     classes = classes if isinstance(classes, dict) else {}
     types = ("EQUITY", "ETF") if params["asset_class"] == "ALL" else (params["asset_class"],)
     dates = sorted({day for symbol in instruments if classes.get(symbol) in types
-                    for day, bars in visible[symbol].items() if len(bars) == 1 and
+                    for day, bars in visible.get(symbol, {}).items() if len(bars) == 1 and
                     bars[0].suspended is False and bars[0].available_at >= bars[0].timestamp})[-needed:]
-    units = snapshot.provenance.get("units")
+    units = provenance.get("units")
     units = units if isinstance(units, dict) else {}
     declared_currency = units.get("price_currency")
     currency = declared_currency if isinstance(declared_currency, str) and declared_currency in CURRENCIES else "UNKNOWN"
     volume_unit = units.get("volume_unit") if units.get("volume_unit") in ("shares", "units") else "UNKNOWN"
-    adjustment = "RAW" if snapshot.provenance.get("adjustment") == "RAW" else "UNKNOWN"
+    adjustment = "RAW" if provenance.get("adjustment") == "RAW" else "UNKNOWN"
     rows, excluded = [], []
     for symbol in instruments:
-        daily = visible[symbol]
+        daily = visible.get(symbol, {})
         kind = classes.get(symbol)
         last_day = max(daily, default=None)
         latest = daily[last_day][-1] if last_day else None
@@ -269,7 +268,7 @@ def screen_experiment(snapshot, inputs):
         records = [visible[first][day][0] for day in dates]
         example = {"instrument": first, "observations": _example(records, active,
                    {"price_currency": currency, "volume_unit": volume_unit}, adjustment, periods)}
-    return params, {"method_version": METHOD, "as_of": params["as_of"], "data_mode": snapshot.mode,
+    return {"method_version": METHOD, "as_of": params["as_of"], "data_mode": mode,
             "visibility_cutoff": effective.isoformat(), "weight_shares": shares,
             "units": {"price_currency": currency, "volume_unit": volume_unit, "adjustment": adjustment,
                       "momentum": "period_return_ratio", "volatility": "sample_std_per_observation",
@@ -277,6 +276,16 @@ def screen_experiment(snapshot, inputs):
             "window": {"dates": [day.isoformat() for day in dates], "required_days": needed},
             "coverage": {"universe": len(instruments), "eligible": len(rows), "excluded": len(excluded)},
             "rows": rows, "excluded": excluded, "worked_example": example}
+
+
+def screen_experiment(snapshot, inputs):
+    """Return the canonical inputs together with the result for the local notebook."""
+    params = normalize_inputs(snapshot, inputs)
+    effective = min(pd.Timestamp(params["as_of"]), snapshot.as_of.tz_convert("UTC"))
+    visible = defaultdict(lambda: defaultdict(list))
+    for row in snapshot.available_observations(effective):
+        visible[row.instrument][row.timestamp.tz_convert("UTC").date()].append(row)
+    return params, rank_visible(snapshot.provenance, snapshot.mode, params, effective, visible)
 
 
 def calculate(snapshot, inputs):

@@ -202,3 +202,39 @@ def test_duplicate_daily_bars_use_the_utc_date_across_offsets():
     first["timestamp"] = "2026-04-07T01:00:00+09:00"
     second["timestamp"] = "2026-04-07T10:00:00-04:00"
     assert len(price_snapshot(document, multi=True).observations) == len(document["records"])
+
+
+def test_forward_comparison_aligns_signal_instants_and_discloses_different_evidence_cutoffs():
+    def record(evaluation, periods):
+        return {"kind": "forward", "version": 1, "experiment_ref": "a" * 64,
+                "inputs": {"snapshot_ref": "b" * 64, "as_of": CUTOFF, "evaluation_as_of": evaluation},
+                "result": {"method_version": "v1", "periods": periods}}
+
+    row = {"signal_as_of": "2026-01-01T16:00:00Z", "spread": 0.1}
+    later = {"signal_as_of": "2026-01-08T16:00:00Z", "spread": 0.2}
+    first = record("2026-02-01", [later])
+    aligned = lab_notebook.compare(first, record("2026-02-01", [row, later]))
+    assert aligned["comparable"] and aligned["results"]["count"] == 1
+    assert aligned["results"]["items"][0]["field"] == ["periods", row["signal_as_of"]]
+    different = lab_notebook.compare(first, record("2026-02-03", [{**later, "spread": 0.4}]))
+    assert not different["comparable"] and different["different_context"] == ["evaluation_as_of"]
+    assert "delta" not in different["results"]["items"][0]
+
+
+def test_persisted_ref_cannot_override_integrity_check(workspace):
+    app = workspace()
+    case = _submit(app, _screen_inputs(app))
+    ref = case["experiment_ref"]
+    with closing(sqlite3.connect(app.artifact_root / "research-experiments.sqlite3")) as conn, conn:
+        encoded, = conn.execute("SELECT payload FROM experiments WHERE ref=?", (ref,)).fetchone()
+        stored = {**json.loads(encoded), "experiment_ref": ref}
+        conn.execute("UPDATE experiments SET payload=? WHERE ref=?", (json.dumps(stored), ref))
+    with pytest.raises(ValueError, match="指纹"):
+        lab_notebook.get_experiment(app, ref)
+    assert app.route("GET", NOTEBOOK + "?ref=" + ref)[0] == 422
+
+
+def test_difference_of_finite_values_can_exceed_json_finite_range():
+    changes = lab_notebook.differences({"amount": -1e308}, {"amount": 1e308})
+    assert changes["count"] == 1 and "delta" not in changes["items"][0]
+    assert lab_notebook.canonical(changes)

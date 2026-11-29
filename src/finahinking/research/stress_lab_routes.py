@@ -5,7 +5,7 @@ import re
 import sqlite3
 
 from .lab_inputs import prepare_sample
-from .lab_notebook import get_experiment, record_experiment, require_ref
+from .lab_notebook import ExperimentSourceError, get_experiment, record_experiment, require_ref
 from .lab_snapshot_picker import SnapshotIntegrityError, read_snapshot, snapshot_choices
 from .stress_lab import MAX_HOLDINGS, StressInputError, evaluate
 from .stress_lab_page import BASE, TITLE, page
@@ -112,11 +112,11 @@ def route(app, method, clean, query, body):
     if clean not in {BASE, API, API + "/sample"}:
         return None
     native = clean == BASE
-    snapshot = inputs = None
+    snapshot = inputs = source_ref = None
 
     def failure(status, message):
         if native:
-            return _document(app, status, sources=(), snapshot=snapshot, inputs=inputs, error=message)
+            return _document(app, status, sources=(), snapshot=snapshot, inputs=inputs, source_ref=source_ref, error=message)
         return status, JSON, {"error": message}
 
     try:
@@ -125,7 +125,7 @@ def route(app, method, clean, query, body):
                 return _document(app)
             if "from_screen" in query:
                 snapshot, inputs, note = _from_screen(app, query)
-                return _document(app, snapshot=snapshot, inputs=inputs, note=note)
+                return _document(app, snapshot=snapshot, inputs=inputs, note=note, source_ref=_one(query, "from_screen"))
             if set(query) != {"snapshot_ref"}:
                 raise StressInputError("请选择一个已保存的快照或从筛选结果进入。")
             snapshot = read_snapshot(app, _one(query, "snapshot_ref"))
@@ -152,15 +152,16 @@ def route(app, method, clean, query, body):
         if native and values.get("action") != "run":
             raise StressInputError("请选择准备样例或运行压力实验。")
         snapshot = read_snapshot(app, values.get("snapshot_ref"))
+        source_ref = values.pop("source_ref", None)
         inputs = _native_inputs(values, snapshot) if native else values
         canonical, result = evaluate(snapshot, inputs)
-        case = record_experiment(app, "stress", canonical, result)
+        case = record_experiment(app, "stress", canonical, result, source_ref=source_ref)
         if native:
             return _document(app, snapshot=snapshot, inputs=canonical, case=case)
         return 201, JSON, case
     except (FileNotFoundError, KeyError):
         return failure(404, "当前工作区没有所选的快照或实验档案，请重新选择。")
-    except (StressInputError, SnapshotIntegrityError) as exc:
+    except (StressInputError, SnapshotIntegrityError, ExperimentSourceError) as exc:
         return failure(422, str(exc))
     except (ValueError, TypeError, OverflowError, RecursionError):
         return failure(422, "请核对输入格式、完整指纹、时区与冻结行情。")

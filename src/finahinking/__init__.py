@@ -1,3 +1,3 @@
 """Finathink financial research laboratory (legacy ``finahinking`` namespace)."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.1"

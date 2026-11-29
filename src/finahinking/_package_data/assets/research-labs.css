@@ -27,3 +27,26 @@
 .lab-page table input:not([type=checkbox]):not([type=radio]){min-width:4rem}.lab-page form{max-width:100%}
 @media(max-width:700px){.lab-domain{grid-template-columns:minmax(0,1fr)}.lab-domain h2{margin-bottom:.6rem}.lab-capability dl{grid-template-columns:1fr}.lab-filter{align-items:stretch}.lab-filter label{flex-basis:100%}.lab-page{padding:.85rem}.lab-page .lab-table{font-size:.87rem}.lab-page table{table-layout:auto}.lab-page td,.lab-page th{padding:.42rem .28rem}}
 @media(prefers-reduced-motion:no-preference){.lab-intro{animation:lab-appear .22s ease-out}@keyframes lab-appear{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}}
+
+.portfolio-facts{margin:1rem 0}
+.portfolio-facts dd{font:600 clamp(1.15rem,2.4vw,1.65rem)/1.35 "Research Serif",Georgia,serif;font-variant-numeric:tabular-nums}
+.portfolio-page .lab-card details{margin:.8rem 0}
+.portfolio-page .lab-card details>summary{padding:.25rem 0}
+.portfolio-dates{max-height:15rem;overflow:auto;line-height:1.7;font-variant-numeric:tabular-nums}
+.portfolio-corr-positive{background:#e1eae0}.portfolio-corr-negative{background:#f4e5d9}.portfolio-corr-flat{color:#627067}
+.portfolio-page input[readonly]{background:#f1f3ed!important}
+
+#case-preview{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .lab-page .casebook-fingerprints{table-layout:fixed}
+  .casebook-fingerprints :is(th,td):first-child{width:5.25em;white-space:nowrap}
+}
+
+.lab-form .lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+.lab-grid legend { padding-inline: .3rem; font-weight: 650; }
+.lab-form .lab-grid label { margin: 0; align-content: start; }

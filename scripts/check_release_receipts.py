@@ -61,26 +61,38 @@ def check(directory):
         if receipt["candidate"]["finathink"] != wheel.name.split("-")[1]:
             raise ValueError(f"{label} version does not match the wheel")
         labs = receipt["research_labs"]
-        if (labs["matrix_entries"] < 21 or labs["screened_assets"] != 6 or labs["historical_intervals"] != 89
+        if (labs["matrix_entries"] < 26 or labs["workbench_routes"] < 24 or labs["screened_assets"] != 6 or labs["historical_intervals"] != 89
                 or labs["scenario_return_pct"] != -11 or labs["reverse_scale"] != 2 or not labs["result_changes"]
                 or set(labs["restored_results"]) != {"screen", "alternate", "stress"}):
             raise ValueError(f"{label} did not reproduce the expected quantitative experiments")
-        platforms.append(labs)
+        case = receipt["research_case"]
+        kinds = {"screen", "stress", "forward", "benchmark", "diversification"}
+        if (set(case["results"]) != kinds or case["selected"] != 2 or case["rank_mature_windows"] != 4
+                or case["rank_hits"] != 3 or case["common_intervals"] != 89
+                or case["snapshot_ref"] != labs["sample_ref"] or case["csv_json_snapshot_ref"] != labs["captured_ref"]
+                or receipt["prior_lab_results"] != labs["restored_results"]):
+            raise ValueError(f"{label} is missing independent research-case or previous-wheel evidence")
+        platforms.append((labs, case, receipt["prior_lab_results"]))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
         reports = ElementTree.fromstring(archive.read("browser-results.xml")).findall(".//testsuite")
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
-        viewports = set()
+        viewports, case_viewports = set(), set()
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
                     header = image.read(24)
                     if header[:8] == bytes.fromhex("89504e470d0a1a0a") and header[12:16] == b"IHDR":
-                        viewports.add(struct.unpack(">II", header[16:24]))
+                        dimensions = struct.unpack(">II", header[16:24])
+                        viewports.add(dimensions)
+                        if name.endswith("/research-case.png"):
+                            case_viewports.add(dimensions)
         if not reports or not {(1440, 900), (1920, 1080), (375, 812)} <= viewports:
             raise ValueError("Missing first-use browser evidence")
+        if not {(1440, 900), (1920, 1080), (375, 812)} <= case_viewports:
+            raise ValueError("Missing research-case browser evidence")
         for suite in reports:
             if int(suite.get("tests")) <= 0 or any(int(suite.get(k)) for k in ("skipped", "errors", "failures")):
                 raise ValueError("First-use browser regression did not pass")

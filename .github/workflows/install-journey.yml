@@ -34,7 +34,7 @@ jobs:
       - name: Fetch the previous published wheel
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.2.9 --repo ceyyy427/finathink --pattern 'finathink-0.2.9-py3-none-any.whl' --dir previous
+        run: gh release download v0.3.0 --repo ceyyy427/finathink --pattern 'finathink-0.3.0-py3-none-any.whl' --dir previous
       - name: First reports, historical workspace upgrade, restore and catalog search
         run: python -I scripts/check_install_upgrade.py --wheel dist/*.whl --previous-wheel previous/*.whl --output evidence/install-${{ matrix.label }}.json
       - name: Install wheel and Chromium for the browser trial
@@ -49,7 +49,7 @@ jobs:
           FINATHINK_REQUIRE_BROWSER: '1'
           FINATHINK_BROWSER_ARTIFACT_DIR: ${{ runner.temp }}/first-report-browser
         run: |
-          python -m pytest -q -o pythonpath='' tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py --junitxml="$FINATHINK_BROWSER_ARTIFACT_DIR/browser-results.xml"
+          python -m pytest -q -o pythonpath='' tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase42_browser.py tests/p7_5/test_phase45_browser.py tests/p7_5/test_casebook_file_browser.py tests/research/test_portfolio_labs.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py --junitxml="$FINATHINK_BROWSER_ARTIFACT_DIR/browser-results.xml"
           sha256sum dist/*.whl | awk '{print $1}' > "$FINATHINK_BROWSER_ARTIFACT_DIR/wheel.sha256"
           test -n "$(find "$FINATHINK_BROWSER_ARTIFACT_DIR" -name '*.png' -print -quit)"
           (cd "$FINATHINK_BROWSER_ARTIFACT_DIR" && zip -qr "$GITHUB_WORKSPACE/evidence/first-report-browser.zip" . -i '*.png' 'browser-results.xml' 'wheel.sha256')

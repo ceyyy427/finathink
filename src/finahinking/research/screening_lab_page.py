@@ -131,7 +131,7 @@ def _results(item):
 <p>{_MODES[result['data_mode']]} · {escape(period)} · {len(dates)} 个 UTC 观测日</p>{_ranks(item)}{missing}
 <p>{timing}合成权重为 {weights}。</p>{_example(result)}
 <p class="lab-note">冻结快照 <code>{item['inputs']['snapshot_ref']}</code> · 方法 <code>{escape(result['method_version'])}</code></p>
-<div class="lab-actions"><a href="{link}">在研究档案中查看、比较或复算</a></div></section>'''
+<div class="lab-actions"><a href="/research/rank-validation?from_screen={item['experiment_ref']}">检验这套排名在后续窗口的表现</a><a href="{link}">在研究档案中查看、比较或复算</a></div></section>'''
 
 
 def render_page(app, choices=(), values=None, *, item=None, notice="", error="", lookup_note=""):

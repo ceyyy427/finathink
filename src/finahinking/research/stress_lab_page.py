@@ -32,7 +32,10 @@ def _token(csrf):
     return f'<input type="hidden" name="_csrf" value="{_e(csrf)}">'
 
 
-def _form(snapshot, inputs, csrf):
+def _form(snapshot, inputs, csrf, source_ref):
+    readonly = " readonly" if source_ref else ""
+    source_note = (f'<p class="lab-note">沿用来源实验的时点。<a href="{BASE}?snapshot_ref={_e(inputs["snapshot_ref"])}">'
+                   '从这份快照另选研究日期</a>。</p>' if source_ref else "")
     positions = {row["instrument"]: row for row in inputs["holdings"]}
     declared = snapshot.provenance.get("asset_classes", {})
     classes = declared if isinstance(declared, dict) else {}
@@ -52,13 +55,14 @@ def _form(snapshot, inputs, csrf):
     omission = ('<p class="lab-note">快照未声明以下标的的股票或 ETF 类别，暂未列入持仓表。'
                 + _e("、".join(excluded)) + '</p>') if excluded else ""
     return (f'<form class="lab-form" method="post" action="{BASE}" aria-labelledby="stress-holdings">'
+            + (f'<input type="hidden" name="source_ref" value="{_e(source_ref)}">' if source_ref else "")
             + _token(csrf) + '<input type="hidden" name="action" value="run">'
             f'<input type="hidden" name="snapshot_ref" value="{_e(inputs["snapshot_ref"])}">'
             '<h2 id="stress-holdings">持仓与情景</h2>'
             f'<p class="lab-note">{_e(snapshot.dataset_id)} · {_MODE[snapshot.mode]} · '
             f'快照截止 {_e(snapshot.as_of.isoformat())}</p>'
-            '<label>研究截止时点（含时区）'
-            f'<input name="as_of" value="{_e(inputs["as_of"])}" required maxlength="48"></label>'
+            f'{source_note}<label>研究截止时点（含时区）'
+            f'<input name="as_of" value="{_e(inputs["as_of"])}"{readonly} required maxlength="48"></label>'
             '<p>为持有的证券填写权重和假设涨跌。权重为零可略过该行，负号表示下跌。</p>'
             '<div class="lab-scroll" role="region" aria-label="证券持仓" tabindex="0">'
             '<table class="lab-table"><caption>证券持仓与同步价格冲击</caption><thead><tr>'
@@ -177,10 +181,12 @@ def _report(case):
             + f'</section><details class="lab-card"><summary>假设与计算口径</summary><ul>{assumptions}</ul>'
             f'<p>计算版本 {_e(result["method_version"])} · 快照指纹 <code>{_e(case["inputs"]["snapshot_ref"])}</code></p>'
             '</details><p class="lab-actions">'
+            f'<a href="/research/benchmark?from_experiment={case["experiment_ref"]}">与指定基准比较</a> · '
+            f'<a href="/research/diversification?from_experiment={case["experiment_ref"]}">查看分散化诊断</a> · '
             f'<a href="{_e(link)}">查看本次实验档案</a></p></section>')
 
 
-def page(csrf, *, sources=(), snapshot=None, inputs=None, case=None, note="", error="", lookup_note=""):
+def page(csrf, *, sources=(), snapshot=None, inputs=None, case=None, source_ref=None, note="", error="", lookup_note=""):
     body = [('<article class="lab-page" data-stress-lab><header class="lab-intro"><h1>组合压力实验</h1>'
              '<p>输入股票、ETF 和现金的权重，查看假设涨跌下的组合损益，以及触及损失预算所需的冲击。</p></header>')]
     if error:
@@ -190,7 +196,7 @@ def page(csrf, *, sources=(), snapshot=None, inputs=None, case=None, note="", er
     if case:
         body.append(_report(case))
     if snapshot is not None and inputs is not None:
-        body.append(_form(snapshot, inputs, csrf))
+        body.append(_form(snapshot, inputs, csrf, source_ref or (case or {}).get("source_ref")))
     if error:
         body.append(f'<p class="lab-actions"><a href="{BASE}">重新选择行情</a></p>')
     else:
