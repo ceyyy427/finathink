@@ -71,7 +71,8 @@ def test_research_case_from_user_actions(http_app, observed_page, tmp_path, widt
     with serve(LocalAppConfig(db_path=str(tmp_path / "clean" / "second.db"), offline=True)) as (_, other):
         assert page.goto(other + "/research/casebook").ok
         page.locator("#case-import input[type=file]").set_input_files(file)
-        page.wait_for_function("document.querySelector('[name=package]').value.length > 0")
+        from playwright.sync_api import expect
+        expect(page.locator('[name=package]')).not_to_have_value("")
         page.get_by_role("button", name="独立复核研究包").press("Enter")
         assert page.locator("[data-case-restore]").is_visible()
         fits()
@@ -91,7 +92,7 @@ def test_invalid_csv_file_can_be_repaired_by_pasting(http_app, observed_page):
     page.get_by_role("button", name="预览数据覆盖").click()
     file = page.locator('[data-lab-file]')
     file.set_input_files({"name": "prices.csv", "mimeType": "text/csv", "buffer": bytes([0xFE])})
-    page.wait_for_function("document.querySelector('[data-lab-file]').validity.customError")
+    page.locator("[data-lab-file]:invalid").wait_for()
     assert page.get_by_role("button", name="冻结这份预览").is_disabled()
     assert not page.locator('[name=csv]').input_value()
     page.locator('[name=csv]').fill(csv)
