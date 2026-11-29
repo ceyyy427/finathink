@@ -36,34 +36,35 @@ def test_research_case_from_user_actions(http_app, observed_page, tmp_path, widt
         assert page.evaluate("document.documentElement.scrollWidth") <= width, page.url
 
     assert page.goto(base + "/research/screener").ok
-    page.get_by_role("button", name="准备合成样例").press("Enter")
-    page.locator('form[action*="#screen-results"] button[type=submit]').press("Enter")
+    page.get_by_role("button", name="准备合成样例").click()
+    page.locator('form[action*="#screen-results"] button[type=submit]').click()
     screen_link = page.get_by_role("link", name="在研究档案中查看、比较或复算").get_attribute("href")
-    page.get_by_role("link", name="检验这套排名在后续窗口的表现").press("Enter")
-    page.get_by_role("button", name="运行排名验证并保存").press("Enter")
+    page.get_by_role("link", name="检验这套排名在后续窗口的表现").click()
+    page.wait_for_url("**/research/rank-validation?from_screen=*")
+    page.get_by_role("button", name="运行排名验证并保存").click()
     assert page.get_by_role("heading", name="排名验证结果").is_visible()
     fits()
     forward = page.get_by_role("link", name="在研究档案查看、比较或复算").get_attribute("href").split("ref=")[1]
     assert page.goto(base + screen_link).ok
-    page.get_by_role("link", name="检验入围持仓").press("Enter")
-    page.get_by_role("button", name="运行压力实验").press("Enter")
-    page.get_by_role("link", name="与指定基准比较").press("Enter")
+    page.get_by_role("link", name="检验入围持仓").click()
+    page.get_by_role("button", name="运行压力实验").click()
+    page.get_by_role("link", name="与指定基准比较").click()
     page.get_by_label("自选基准", exact=True).select_option("ETF-A")
-    page.get_by_role("button", name="运行基准比较", exact=True).press("Enter")
+    page.get_by_role("button", name="运行基准比较", exact=True).click()
     assert page.locator("#portfolio-result").is_visible()
     fits()
     page.get_by_role("link", name="用同一持仓做持仓分散化诊断").click()
     page.wait_for_url("**/research/diversification?from_experiment=*")
-    page.get_by_role("button", name="运行分散化诊断").press("Enter")
+    page.get_by_role("button", name="运行分散化诊断").click()
     assert page.locator("#portfolio-result").is_visible()
     fits()
-    page.get_by_role("link", name="查看本次实验档案").press("Enter")
-    page.get_by_role("link", name="打包这项研究").press("Enter")
+    page.get_by_role("link", name="查看本次实验档案").click()
+    page.get_by_role("link", name="打包这项研究").click()
     page.locator(f'input[name=ref][value="{forward}"]').check()
-    page.get_by_role("button", name="预览导出范围").press("Enter")
+    page.get_by_role("button", name="预览导出范围").click()
     page.locator('[name=include_snapshot]').check()
     with page.expect_download() as downloaded:
-        page.get_by_role("button", name="下载研究包 JSON").press("Enter")
+        page.get_by_role("button", name="下载研究包 JSON").click()
     file = tmp_path / downloaded.value.suggested_filename
     downloaded.value.save_as(file)
     package = json.loads(file.read_bytes())
@@ -75,12 +76,12 @@ def test_research_case_from_user_actions(http_app, observed_page, tmp_path, widt
         upload.set_input_files(file)
         from playwright.sync_api import expect
         expect(page.locator('[name=package]')).not_to_have_value("")
-        page.get_by_role("button", name="独立复核研究包").press("Enter")
+        page.get_by_role("button", name="独立复核研究包").click()
         assert page.locator("[data-case-restore]").is_visible()
         fits()
         page.locator("#case-receipt").scroll_into_view_if_needed()
         page.screenshot(path=str(artifacts / "research-case.png"))
-        page.locator("[data-case-restore]").press("Enter")
+        page.locator("[data-case-restore]").click()
         assert page.locator("#case-receipt").is_visible()
         assert len(page.request.get(other + "/api/research/notebook").json()["experiments"]) == 5
     assert not diagnostics["errors"]
