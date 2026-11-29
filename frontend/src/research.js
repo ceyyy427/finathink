@@ -1,4 +1,5 @@
 import { mountQuantPool, mountQuantWorkspace } from './quant-workspace.js';
+import { mountFirstReport } from './first-report.js';
 import { mountStrategyValidation } from './strategy-validation.js';
 import { mountStrategyStudy } from './strategy-study.js';
 import { mountFactorSuite } from './factor-suite.js';
@@ -597,6 +598,7 @@ export function mountResearch(root, { payload, payloadUrl } = {}) {
 
 if (typeof document !== 'undefined') {
   mountAppShell(document);
+  document.querySelectorAll('[data-first-report]').forEach(mountFirstReport);
   document.querySelectorAll('[data-atlas-lab]').forEach(root => mountAtlasLabs(root));
   document.querySelectorAll('[data-strategy-learning]').forEach(mountStrategyLearning);
   document.querySelectorAll('[data-atlas-review]').forEach(mountAtlasReview);

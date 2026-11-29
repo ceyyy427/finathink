@@ -4,11 +4,12 @@ import json
 import sqlite3
 import stat
 import zipfile
+from pathlib import Path
 
 import pytest
 
 from finahinking.local_app import LocalAppConfig, LocalApplication
-from finahinking.maintenance import backup_state, restore_state
+from finahinking.maintenance import backup_state, restore_state, upgrade_state
 from finahinking.p8_2.data_sources import FixtureMarketDataSource
 
 
@@ -42,10 +43,10 @@ def test_method_package_fields_validation_and_report_survive_backup_restart(tmp_
     finally:
         app.close()
     archive = tmp_path / 'factor.zip'
-    backup_state(db, archive)
+    upgraded = Path(upgrade_state(db, archive, tmp_path / 'upgraded')['db'])
     restored = restore_state(archive, tmp_path / 'restored')
-    for _ in range(2):
-        reopened = LocalApplication(LocalAppConfig(db_path=str(restored), offline=True))
+    for database in (upgraded, restored, restored):
+        reopened = LocalApplication(LocalAppConfig(db_path=str(database), offline=True))
         try:
             restored_record = reopened.research_service.factor_study(created['study_id'])
             assert restored_record['validation']['validation_run']['fingerprint'] == record['validation']['validation_run']['fingerprint']

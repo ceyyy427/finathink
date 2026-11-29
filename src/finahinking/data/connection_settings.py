@@ -247,6 +247,10 @@ class DataConnectionSettingsStore:
         except KeyError as exc:
             raise KeyError("data connection not found") from exc
 
+    def choices(self) -> tuple[tuple[str, str], ...]:
+        """Names for the capture picker, without consulting credentials or a data provider."""
+        return tuple(sorted((item.connection_id, item.display_name) for item in self._configs.values()))
+
     def list(self) -> tuple[dict[str, object], ...]:
         return tuple(
             {**config.redacted(), "credential_configured": bool(config.credential_ref and self.credentials.has(config.credential_ref))}

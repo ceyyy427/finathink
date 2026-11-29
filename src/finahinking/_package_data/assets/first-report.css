@@ -1,0 +1,51 @@
+.first-guide {max-width:1160px;margin:0 auto;color:var(--ink);padding:clamp(22px,4vw,62px) 0 30px;overflow-wrap:anywhere}
+.first-guide [hidden] {display:none!important}
+.first-guide .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.first-guide-header {border-bottom:1px solid var(--hair);padding-bottom:clamp(18px,2.3vw,32px);margin-bottom:clamp(18px,2.4vw,35px)}
+.first-guide-header h1,.first-guide>h1 {font:740 clamp(36px,4.5vw,70px)/1.2 var(--serif);letter-spacing:-.05em;margin:0 0 12px;color:var(--ink)}
+.first-guide-header p {max-width:46em;font-size:clamp(15px,1.25vw,18px);line-height:1.75;color:var(--quiet);margin:0}
+.first-guide-columns {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(26px,5vw,78px);align-items:start}
+.first-guide h2 {font:720 clamp(24px,2.2vw,34px)/1.35 var(--serif);color:var(--pine);margin:0 0 18px}
+.first-guide h3 {font:670 clamp(19px,1.55vw,24px)/1.45 var(--serif);color:var(--ink);margin:0}
+.first-guide p,.first-guide dd,.first-guide li {line-height:1.65}
+.first-guide fieldset {min-width:0;margin:0;padding:0;border:0}
+.first-choice {border-top:1px solid var(--hair);padding:17px 0 19px}
+.first-choice>p {margin:4px 0 14px;color:var(--quiet)}
+.first-guide form {margin:10px 0}
+.first-guide label {display:block;color:var(--ink);font-weight:600;margin:10px 0 4px}
+.first-guide :is(input:not([type=hidden]),select) {display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#fffdf8;color:var(--ink);border:1px solid #899387;border-radius:3px;padding:8px;font:inherit;min-height:42px}
+.first-guide input::file-selector-button {border:1px solid #859283;padding:4px 10px;border-radius:2px;background:#e9ede4;color:var(--ink);cursor:pointer}
+#start-file-limit {margin:3px 0 10px;color:var(--quiet);font-size:.84rem}
+.first-guide button,.first-guide a.first-primary {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;border:1px solid var(--pine);border-radius:3px;background:transparent;color:var(--pine);font:inherit;font-weight:650;text-align:center;text-decoration:none;cursor:pointer}
+.first-guide button:hover {background:#e5ece2}
+.first-guide :is(button,a).first-primary {background:var(--pine);color:#fff;border-color:var(--pine)}
+.first-guide :is(button,a).first-primary:hover {background:#103e34}
+.first-guide button:disabled {color:#647064;border-color:#b6bcad;background:#e9ece3;cursor:default}
+.first-guide :is(a,button,input,select,summary,[tabindex="-1"]):focus-visible {outline:3px solid #a34429;outline-offset:3px}
+.first-input-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.first-guide .first-details {margin:12px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--hair);border-radius:0}
+.first-details summary {cursor:pointer;color:var(--pine);font-weight:650}
+.first-details dl,.first-review dl {margin:10px 0}
+.first-details dt,.first-review dt {font-weight:650}
+.first-details dd {margin:0 0 8px}
+.first-review {border-top:3px solid var(--pine);background:#e9ede3;padding:clamp(18px,2.4vw,34px);border-radius:0 0 3px 3px}
+.first-review h2 {margin-bottom:10px}
+.first-review .first-question {font:600 clamp(16px,1.45vw,21px)/1.65 var(--serif);margin:0 0 14px}
+.first-review #start-facts {border-top:1px solid #b8c0b2;padding-top:7px}
+.first-review dt {color:var(--quiet);font-size:.82rem}
+.first-review dd {margin:0 0 8px;color:var(--ink);font-weight:600}
+.first-review #start-status {color:var(--pine)}
+.first-review #start-declaration {font-size:.9rem}
+.first-error {border-inline-start:3px solid var(--rust);padding:8px 10px;background:#f7ece2}
+.first-actions,.first-links {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.first-actions {margin:18px 0 8px}
+.first-guide a {color:var(--pine);text-underline-offset:3px}
+.first-guide .first-links {border-top:1px solid var(--hair);padding-top:14px;margin-top:24px;font-size:.92rem}
+@media(max-width:740px) {
+  .first-guide-columns {grid-template-columns:minmax(0,1fr);gap:10px}
+  .first-guide-header {margin-bottom:20px}
+  .first-guide h2 {margin-bottom:12px}
+  .first-choice {padding:12px 0}
+  .first-review {scroll-margin-top:12px}
+}
+@media(max-width:390px) {.first-input-row {grid-template-columns:minmax(0,1fr);gap:0}}

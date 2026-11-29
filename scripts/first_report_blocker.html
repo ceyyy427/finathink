@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>首份报告试用 · 安装阻断记录</title>
+  <style>
+    [hidden] { display:none !important; }
+    :root { color-scheme:light; color:#172d38; background:#f7f6f1; font:1rem/1.65 system-ui,sans-serif; }
+    body { margin:0; } main { box-sizing:border-box; max-width:43rem; margin:auto; padding:2rem 1.2rem 4rem; }
+    h1 { line-height:1.22; } h2 { font-size:1.28rem; } label { display:block; margin-top:1rem; }
+    input,select,button { box-sizing:border-box; font:inherit; } input[type=text],select {
+      width:100%; padding:.45rem; border:1px solid #59717b; border-radius:.25rem; background:white; color:inherit; }
+    fieldset { border:0; padding:0; margin:0; } button { margin-top:1rem; background:#153d4c; color:white; border:0;
+      border-radius:.25rem; padding:.5rem .85rem; cursor:pointer; } a { color:#0a506e; }
+    :focus-visible { outline:3px solid #2766a2; outline-offset:3px; }
+    code,pre { overflow-wrap:anywhere; white-space:pre-wrap; } pre { background:white; padding:1rem; }
+  </style>
+</head>
+<body><main>
+  <p>Finathink <span id="release">0.2.9</span> · 首份研究报告</p>
+  <h1>安装阻断记录</h1>
+  <p>如果你在下载、安装或启动时卡住，可以在这里保存匿名回执。这个文件可以离线打开，只在本机生成 JSON。你可以自行决定是否把回执交给邀请你试用的人。</p>
+  <noscript><p>请在浏览器中启用本地 JavaScript，以生成匿名编号和回执文件。</p></noscript>
+  <form id="form"><fieldset id="fields">
+    <label for="participant">匿名参与编号</label>
+    <input id="participant" type="text" maxlength="32" pattern="[0-9a-f]{32}" required autocomplete="off" spellcheck="false" aria-describedby="id-help">
+    <p id="id-help">已生成一个随机编号。每位试用者使用一个编号。若你已有编号，请粘贴原编号；以后进入应用时也沿用它。</p>
+    <label for="blocker">你停在哪一步？</label>
+    <select id="blocker" required>
+      <option value="">请选择</option><option value="download">找不到或无法下载发行包</option>
+      <option value="install">安装或依赖失败</option><option value="launch">本地应用无法启动或打开</option>
+      <option value="instructions">找不到下一步操作</option><option value="other">其他阻断</option>
+    </select>
+    <label for="edits">从安装到本次阻断，维护者是否为你手工修改过数据或代码？</label>
+    <select id="edits" required>
+      <option value="">请选择</option><option value="none">没有手工修改</option><option value="data">修改过数据</option>
+      <option value="code">修改过代码</option><option value="both">数据和代码都修改过</option>
+      <option value="unknown">我不确定</option>
+    </select>
+    <p id="automation" hidden>这次属于自动化验证，回执将单独统计。</p>
+    <label id="consent-label"><input type="checkbox" id="consent" required> 我本人自愿参加，并同意生成这份匿名阻断记录。</label>
+    <button type="submit">生成本次匿名回执</button>
+  </fieldset></form>
+  <section id="result" hidden aria-labelledby="ready">
+    <h2 id="ready" tabindex="-1">匿名阻断回执已生成</h2>
+    <p><a id="download">下载本次匿名回执 JSON</a></p>
+    <details><summary>核对回执内容</summary><pre id="preview"></pre></details>
+    <p>以后重试时请保留此文件，继续使用同一参与编号。每次尝试都有独立回执。</p>
+    <button type="button" id="retry">使用同一编号记录新尝试</button>
+  </section>
+</main>
+<script>
+  const el = (id) => document.getElementById(id);
+  function newId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('');
+  }
+  const automated = new URLSearchParams(location.search).get('participant_type') === 'automation';
+  el('automation').hidden = !automated;
+  el('consent-label').hidden = automated;
+  el('consent').required = !automated;
+  let currentUrl;
+  el('participant').value = newId();
+  el('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (el('fields').disabled || !el('form').reportValidity()) return;
+    const receipt = {
+      schema: 'finathink.first-report-trial.v1', release: el('release').textContent,
+      source: 'preinstall-form', participant_id: el('participant').value, attempt_id: newId(),
+      participant_type: automated ? 'automation' : 'human', consent: !automated, outcome: 'blocked', blocker: el('blocker').value,
+      maintainer_edits: el('edits').value, data_mode: null, publication_digest: null
+    };
+    const raw = JSON.stringify(receipt, null, 2);
+    currentUrl = URL.createObjectURL(new Blob([raw], { type:'application/json' }));
+    el('download').href = currentUrl;
+    el('download').download = 'finathink-trial-' + receipt.attempt_id + '.json';
+    el('preview').textContent = raw;
+    el('fields').disabled = true;
+    el('result').hidden = false;
+    el('ready').focus();
+  });
+  el('retry').addEventListener('click', () => {
+    URL.revokeObjectURL(currentUrl);
+    el('result').hidden = true;
+    el('fields').disabled = false;
+    el('blocker').value = '';
+    el('edits').value = '';
+    el('consent').checked = false;
+    el('blocker').focus();
+  });
+</script>
+</body>
+</html>

@@ -127,8 +127,8 @@ def overview_plate(repo):
         subtitle = ("沿着这份账本，核对成交、净值与可比基准。"
                     if _strategy(last) else "回到归档，核对输入、证据与报告状态。")
     else:
-        href, action = '/research/atlas/factors', '打开因子实验'
-        question, subtitle = '价格动量能持续多久？', '从一组价格观测，追踪到一次样本外检验。'
+        href, action = '/start', '生成第一份研究报告'
+        question, subtitle = '价格动量能持续多久？', '取一段自己的行情，或从内置样例开始，核对动量、费用和历史回撤。'
     return f'''<header class="overview-header atlas-cover">
 <div class="atlas-lead"><h1>研究总览</h1><h2>{escape(question)}</h2><p>{escape(subtitle)}</p>
 <a class="atlas-action" href="{href}">{action}<span aria-hidden="true">⟶</span></a></div>{process_map()}</header>

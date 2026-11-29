@@ -1,6 +1,6 @@
 # 快速开始：从安装到第一份研究报告
 
-准备 Python 3.11 或以上版本，下载并解压仓库，在项目文件夹打开终端。首次体验使用明确标记的 SAMPLE 数据，研究过程不需要模型 API Key。
+macOS 和 Linux 用户可从发布页下载 wheel，按[安装包与首份报告指南](INSTALL_FIRST_REPORT.md)启动。下面的源码安装方式需要 Python 3.11 或以上版本，下载并解压仓库后在项目文件夹打开终端。首次体验使用明确标记的 SAMPLE 数据，研究过程不需要模型 API Key。
 
 ## 安装与启动
 
@@ -21,15 +21,14 @@ py -3 -m venv .venv
 .\.venv\Scripts\finathink.exe --offline --db .local-state/app.sqlite3 --port 8765
 ```
 
-保持终端窗口运行，打开 [研究任务](http://127.0.0.1:8765/research/jobs)。`.local-state` 保存本地数据库、连接引用、快照与研究档案，已在仓库忽略规则中排除。再次启动时使用相同 `--db` 路径，即可继续查看历史。关闭应用可在终端按 `Ctrl+C`。
+保持终端窗口运行，打开 [第一份研究报告](http://127.0.0.1:8765/start)。`.local-state` 保存本地数据库、连接引用、快照与研究档案，已在仓库忽略规则中排除。再次启动时使用相同 `--db` 路径，即可继续查看历史。关闭应用可在终端按 `Ctrl+C`。
 
 ## 生成第一份离线报告
 
-1. 在“准备数据”展开“使用明确标记的演示数据”，点击“生成 SAMPLE 快照”。进入页面不会自动生成或替换数据。
-2. 在“提交研究”选择“基础复核”模板，核对快照、标的与截止日，保留“本地确定性流程”。模板只填写研究问题，不切换策略算法。
-3. 点击“提交研究任务”，在“运行与结果”查看阶段、服务器耗时和执行时限。
-4. 完成后打开“完整 HTML 报告”，用浏览器的“保存网页”保存文件。报告自包含，离线打开即可阅读。
-5. 刷新页面，或关闭并重新启动应用；从后台任务列表继续打开原报告。列表每页显示 20 项。
+1. 在「第一份研究报告」选择离线示例，生成 SAMPLE 快照。
+2. 核对标的、截至日期和研究问题，查看就绪检查后提交。
+3. 完成后打开或下载完整 HTML，在本机直接打开已下载的文件。
+4. 返回原任务链接可以继续查看进度；历史记录也可从[研究任务](http://127.0.0.1:8765/research/jobs)打开。
 
 演示结果展示研究方法与完整性校验，不是市场收益证明。指标与结论以所选快照、成本、观察条数、PIT 与样本外条件为准。
 
@@ -90,23 +89,6 @@ PowerShell 中先执行 `$env:FINAHINKING_OFFLINE="0"`，再使用上述启动�
 
 ## 升级、备份和恢复
 
-先等待或取消所有后台任务，再关闭应用。保持虚拟环境激活，使用明确的数据库路径与新的备份文件名：
-
-```bash
-finathink-state backup --db .local-state/app.sqlite3 --output .local-state/private-backup.zip
-python3 -m pip install --upgrade .
-finathink --offline --db .local-state/app.sqlite3 --port 8765
-```
-
-升级使用现有的幂等、增量 SQLite 迁移，保留原有记录。备份范围是指定的主数据库、相邻数据/模型引用配置及同级 `artifacts`，不是整个项目文件夹；不会读取 Keychain 或环境变量中的密钥值。备份包含你的数据与研究材料，应作为私密文件保管。
-
-恢复到一个尚不存在的新目录：
-
-```bash
-finathink-state restore --archive .local-state/private-backup.zip --to .local-state/recovered
-finathink --offline --db .local-state/recovered/app.sqlite3 --port 8765
-```
-
-恢复先校验文件清单、指纹与 SQLite 完整性，不覆盖原目录。打开研究时继续校验报告 manifest。其他机器上的凭证需要重新配置；不要把私密备份当成脱敏诊断上传。维护工具当前上限为 20,000 个文件、总计 1 GiB、单文件 64 MiB；有未终结任务、链接、损坏包或同名输出时拒绝操作。它是关闭应用后的维护工具，不是在线热备服务。
+待任务和 Codex 交接结束并关闭应用后，使用 `finathink-state upgrade` 在新目录迁移旧数据库，使用 `verify` 单独检查备份，使用 `restore` 恢复到另一个目录。完整命令、原工作区的保留方式及常见问题见[安装、升级与首份报告指南](INSTALL_FIRST_REPORT.md)。
 
 安装与完整旅程门禁见 [发布清单](RESEARCH_RUNTIME_RELEASE_CHECKLIST.md)，小范围试用与反馈步骤见 [试用指南](PHASE9_USER_TRIAL_GUIDE.md)。

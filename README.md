@@ -149,7 +149,9 @@ Finathink 将用户提供的数据、证据、因子、量化检验、风险检�
 
 ## 快速开始
 
-要求 Python 3.11 或更高版本。
+使用 macOS 或 Linux 可以直接安装发布页的 wheel，访问「第一份研究报告」，选择离线示例、行情 JSON 或自己的数据接口。从网页下载的 HTML 可离线阅读。[发布包安装、升级与首跑指南](docs/INSTALL_FIRST_REPORT.md)
+
+从源码启动需要 Python 3.11 或更高版本。
 
 ```bash
 python3 -m venv .venv
@@ -160,6 +162,7 @@ finathink --offline --db .local-state/app.sqlite3 --port 8765
 
 打开：
 
+- 第一份研究报告：<http://127.0.0.1:8765/start>
 - 首页：<http://127.0.0.1:8765/>
 - 后台研究任务：<http://127.0.0.1:8765/research/jobs>
 - 因子实验：<http://127.0.0.1:8765/research/experiments>
@@ -175,7 +178,7 @@ finathink --offline --db .local-state/app.sqlite3 --port 8765
 - 因子策略工作台：<http://127.0.0.1:8765/workbench>
 - Provider 设置：<http://127.0.0.1:8765/settings/providers>
 
-首次体验：打开“后台研究任务”，显式生成 SAMPLE 快照，选择研究问题模板，保留离线执行配置并提交。完成后打开 HTML 报告，即可保存后离线阅读。
+首次体验从「第一份研究报告」开始。选择数据、核对标的和日期，提交后可在同一页打开或下载报告。
 
 Windows 安装、自有 API 配置、异常处理与备份恢复见[中文快速开始](docs/QUICKSTART.md)。低频数据准备、任务接口与验收说明见[本地研究闭环指南](docs/PHASE5_LOCAL_RESEARCH_GUIDE.md)。
 

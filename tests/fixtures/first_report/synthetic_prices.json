@@ -1,0 +1,129 @@
+{
+  "source_declaration": "合成演示数据，仅用于验证本地 JSON 导入与报告流程。Synthetic demonstration data.",
+  "retrieved_at": "2026-01-13T18:00:00Z",
+  "price_currency": "USD",
+  "volume_unit": "shares",
+  "adjustment": "RAW",
+  "records": [
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-02T16:00:00Z",
+      "available_at": "2026-01-02T16:00:00Z",
+      "open": 100,
+      "high": 102,
+      "low": 99,
+      "close": 101,
+      "volume": 52400
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-03T16:00:00Z",
+      "available_at": "2026-01-03T16:00:00Z",
+      "open": 101,
+      "high": 104,
+      "low": 100,
+      "close": 103,
+      "volume": 53600
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-04T16:00:00Z",
+      "available_at": "2026-01-04T16:00:00Z",
+      "open": 103,
+      "high": 104,
+      "low": 101,
+      "close": 102,
+      "volume": 54800
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-05T16:00:00Z",
+      "available_at": "2026-01-05T16:00:00Z",
+      "open": 102,
+      "high": 107,
+      "low": 101,
+      "close": 106,
+      "volume": 56000
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-06T16:00:00Z",
+      "available_at": "2026-01-06T16:00:00Z",
+      "open": 106,
+      "high": 107,
+      "low": 103,
+      "close": 104,
+      "volume": 57200
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-07T16:00:00Z",
+      "available_at": "2026-01-07T16:00:00Z",
+      "open": 104,
+      "high": 108,
+      "low": 103,
+      "close": 107,
+      "volume": 58400
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-08T16:00:00Z",
+      "available_at": "2026-01-08T16:00:00Z",
+      "open": 107,
+      "high": 111,
+      "low": 106,
+      "close": 110,
+      "volume": 59600
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-09T16:00:00Z",
+      "available_at": "2026-01-09T16:00:00Z",
+      "open": 110,
+      "high": 111,
+      "low": 105,
+      "close": 106,
+      "volume": 60800
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-10T16:00:00Z",
+      "available_at": "2026-01-10T16:00:00Z",
+      "open": 106,
+      "high": 107,
+      "low": 104,
+      "close": 105,
+      "volume": 62000
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-11T16:00:00Z",
+      "available_at": "2026-01-11T16:00:00Z",
+      "open": 105,
+      "high": 109,
+      "low": 104,
+      "close": 108,
+      "volume": 63200
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-12T16:00:00Z",
+      "available_at": "2026-01-12T16:00:00Z",
+      "open": 108,
+      "high": 113,
+      "low": 107,
+      "close": 112,
+      "volume": 64400
+    },
+    {
+      "instrument": "DEMO35",
+      "timestamp": "2026-01-13T16:00:00Z",
+      "available_at": "2026-01-13T16:00:00Z",
+      "open": 112,
+      "high": 113,
+      "low": 110,
+      "close": 111,
+      "volume": 65600
+    }
+  ]
+}

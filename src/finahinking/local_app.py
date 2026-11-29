@@ -1126,6 +1126,7 @@ class LocalApplication:
     def _page_names() -> dict[str, str]:
         return {
             "/": "研究总览",
+            "/start": "第一份研究报告",
             "/events": "市场事件",
             "/explore": "探索研究",
             "/knowledge": "知识学习",
@@ -1232,7 +1233,7 @@ class LocalApplication:
     def _nav(self, page: str) -> str:
         names = self._page_names()
         groups = (
-            ("研究", "nav-workspace", ("/", "/research/jobs", "/research/model-workbench", "/events", "/knowledge", "/research/experiments", "/strategy", "/research/strategy-validation", "/research/learning")),
+            ("研究", "nav-workspace", ("/", "/start", "/research/jobs", "/research/model-workbench", "/events", "/knowledge", "/research/experiments", "/strategy", "/research/strategy-validation", "/research/learning")),
             ("资料", "nav-library", ("/library/methods", "/library/behavior", "/library/lessons")),
             ("学习", "nav-learn", ("/explore", "/quant", "/research", "/research/workbench", "/research/compare", "/workbench", "/ml", "/parameter", "/workspace", "/community", "/settings/engines", "/settings/data-sources")),
             ("系统", "nav-system", ("/research/panels", "/settings/data-connections", "/settings/providers", "/research/maintenance", "/diagnostics")),
@@ -1306,7 +1307,7 @@ class LocalApplication:
                 '<main class="workspace-layout workspace-layout--overview" id="main" tabindex="-1">'
                 f'{overview_plate(self._run_repository)}<div class="workspace">{content}</div>{inspector_html}</main>'
             )
-        elif page in ATLAS_VIEWS or page in {"/research/strategy-validation", "/research/model-workbench"}:
+        elif page in ATLAS_VIEWS or page in {"/start", "/research/strategy-validation", "/research/model-workbench"}:
             layout = f'<main class="workspace-layout workspace-layout--atlas" id="main" tabindex="-1">{body}</main>'
         else:
             layout = (
@@ -1335,8 +1336,10 @@ class LocalApplication:
         return None
 
     @staticmethod
-    def _snapshot_summary(snapshot):
-        return {"snapshot_ref": snapshot.fingerprint, "instruments": list(snapshot.instruments), "record_count": len(snapshot.observations), "mode": snapshot.mode, "as_of": snapshot.as_of.isoformat(), "pit_status": "AVAILABLE" if snapshot.pit_available() else "UNKNOWN"}
+    def _snapshot_summary(snapshot, *, guide=False):
+        from .research.snapshot_summary import snapshot_summary
+
+        return snapshot_summary(snapshot, include_source=guide)
 
     def _asset_workspace_route(self, method, clean, query):
         from .research.asset_catalog import ResearchAssetCatalog
@@ -1715,6 +1718,7 @@ class LocalApplication:
                 return 405, content_type, {"error": "use GET status or POST cancel"}
             if clean == "/api/research/snapshots" and method == "GET":
                 return 200, content_type, {"snapshots": [self._snapshot_summary(item) for item in service.snapshots.list_snapshots()]}
+            guide = query.get("view") == ["first-report"]
             if clean == "/api/research/snapshots/sample" and method == "POST":
                 from finahinking.p8_2.data_sources import FixtureMarketDataSource
 
@@ -1722,7 +1726,7 @@ class LocalApplication:
                     raise ValueError("unsupported sample fields")
                 snapshot = FixtureMarketDataSource(points=60).snapshot(values.get("instrument", "AAA"))
                 service.snapshots.save(snapshot)
-                return 201, content_type, self._snapshot_summary(snapshot)
+                return 201, content_type, self._snapshot_summary(snapshot, guide=guide)
             if clean == "/api/research/snapshots/capture" and method == "POST":
                 if "base_ref" in values:
                     if set(values) != {"base_ref", "end"}:
@@ -1735,7 +1739,7 @@ class LocalApplication:
                         asset_classes=base.provenance.get("asset_classes"), adjustment=base.provenance.get("adjustment"),
                         base_ref=values["base_ref"],
                     )
-                    return 201, content_type, self._snapshot_summary(service.snapshots.load(reference))
+                    return 201, content_type, self._snapshot_summary(service.snapshots.load(reference), guide=guide)
                 if set(values) - {"connection_id", "instrument", "start", "end", "as_of", "price_currency", "volume_unit", "asset_classes", "adjustment"}:
                     raise ValueError("unsupported capture fields")
                 config = self._data_connections.get(values["connection_id"])
@@ -1747,7 +1751,7 @@ class LocalApplication:
                 if isinstance(classes, str):
                     classes = json.loads(classes)
                 reference = JsonApiConnector(config, self._data_connections.credentials, self._data_transport).capture(request, service.snapshots, units=units, asset_classes=classes, adjustment=values.get("adjustment", "UNKNOWN"))
-                return 201, content_type, self._snapshot_summary(service.snapshots.load(reference))
+                return 201, content_type, self._snapshot_summary(service.snapshots.load(reference), guide=guide)
             return 405, content_type, {"error": "use an explicit snapshot preparation endpoint"}
         except FileNotFoundError:
             return 422, content_type, {"error": "所选快照不存在，请重新选择或显式获取数据。"}
@@ -1955,6 +1959,14 @@ class LocalApplication:
         parsed = urlsplit(path)
         query = parse_qs(parsed.query) if query is None else query
         clean = parsed.path.rstrip("/") or "/"
+        if clean == "/start/trial" or clean.startswith("/start/trial/"):
+            from .first_report_trial import route as trial_route
+
+            return trial_route(self, method, clean, query, body)
+        if clean in {"/start", "/api/research/snapshots/import-local"}:
+            from .first_report import route as first_report_route
+
+            return first_report_route(self, method, clean, query, body)
         if clean in {"/research/workbench", "/api/research/quant-workspace", "/api/research/quant-workspace/sources"}:
             return self._quant_workbench_route(method, clean, query)
         if clean == "/research/model-workbench" or clean.startswith("/api/research/model-workbench"):
@@ -3005,6 +3017,13 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, "application/json", {"error": "invalid content length"})
             return
         body_limit = 1_000_000
+        if urlsplit(self.path).path.rstrip("/") == "/api/research/snapshots/import-local":
+            from .data.local_price_file import MAX_FILE_BYTES
+
+            body_limit = MAX_FILE_BYTES + 4096
+            if length > body_limit:
+                self._send(413, "application/json", {"error": "行情文件超过 256 KiB，请缩小日期区间后重新导入。"})
+                return
         if urlsplit(self.path).path == "/api/research/reproduction/restore":
             from .research.portable_package import MAX_BYTES
             body_limit = MAX_BYTES + 64 * 1024
@@ -3036,7 +3055,10 @@ class _Handler(BaseHTTPRequestHandler):
                 # Native forms include this header-mode-only control even
                 # when Bearer/no-auth was selected. Keep JSON API validation strict.
                 body.pop("auth_header", None)
-            status, response_type, payload = self._application().route("POST", parsed.path, body=body)
+            snapshot_view = parse_qs(parsed.query) if parsed.path.rstrip("/") in {
+                "/api/research/snapshots/sample", "/api/research/snapshots/capture"
+            } else None
+            status, response_type, payload = self._application().route("POST", parsed.path, query=snapshot_view, body=body)
             if content_type == "application/x-www-form-urlencoded" and response_type == "application/json":
                 self._send(status, "text/html; charset=utf-8", self._application().render_result_page("Research result", payload))
             else:
