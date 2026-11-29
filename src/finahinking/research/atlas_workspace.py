@@ -131,7 +131,7 @@ def overview_plate(repo):
         question, subtitle = '价格动量能持续多久？', '取一段自己的行情，或从内置样例开始，核对动量、费用和历史回撤。'
     return f'''<header class="overview-header atlas-cover">
 <div class="atlas-lead"><h1>研究总览</h1><h2>{escape(question)}</h2><p>{escape(subtitle)}</p>
-<a class="atlas-action" href="{href}">{action}<span aria-hidden="true">⟶</span></a></div>{process_map()}</header>
+<a class="atlas-action" href="{href}">{action}<span aria-hidden="true">⟶</span></a> <a class="atlas-capabilities-link" href="/research/capabilities">按研究问题查找能力</a></div>{process_map()}</header>
 <section class="atlas-recent" aria-labelledby="atlas-recent-title"><div class="atlas-section-heading"><h2 id="atlas-recent-title">最近研究</h2>
 <a href="{RUNS}">查看研究记录 <span aria-hidden="true">↗</span></a></div>{recent_rows(entries)}</section>'''
 

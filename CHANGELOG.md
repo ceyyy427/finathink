@@ -74,6 +74,12 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.3.0 - 2026-11-29
+
+- 新增中文研究能力矩阵与多标的行情导入。可按问题找到研究入口，先检查数据覆盖，再冻结行情。
+- 同一份快照可做动量、低波动和流动性横截面筛选，并把选中的标的带入含现金的组合，核对尾部损失、逐项归因与反向压力。
+- 可显式调用本机模型解释冻结材料，按通道核对真实回执。两种定量实验都可保存、比较、复算和下载离线 HTML。
+
 ## 0.2.9 - 2026-11-28
 
 - 新用户从「第一份研究报告」选择离线示例、自有行情文件或已保存的数据连接，核对研究范围后生成、打开并下载 HTML。

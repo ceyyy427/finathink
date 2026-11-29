@@ -194,3 +194,5 @@ table.atlas-table {margin:0;width:100%;border-collapse:collapse;font-size:14px}
 .shell-search-result {color:var(--pine)}
 .shell-search-result:hover {background:var(--surface-elevated)}
 @media(max-width:680px){.atlas-masthead .shell-menu{width:44px}.atlas-landscape{margin-top:10px}}
+
+.atlas-capabilities-link{display:inline-block;margin:.55rem .8rem;color:#244d3c;text-underline-offset:.22em;font-weight:600}

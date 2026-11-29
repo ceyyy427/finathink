@@ -50,6 +50,7 @@ def normalize_records(
     source_declaration: str = "User-declared data source; Finathink has not independently verified it.",
     retrieved_at: datetime | None = None,
     as_of: str | datetime | None = None,
+    optional_fields: frozenset[str] = frozenset(),
 ) -> DataBatch:
     """Map user fields into the stable Finathink record vocabulary.
 
@@ -75,6 +76,8 @@ def normalize_records(
             continue
         item: dict[str, object] = {}
         for canonical, source in mapping.items():
+            if canonical in optional_fields and raw.get(source) is None:
+                continue
             if source not in raw:
                 if dataset_kind == "panel_fields" and canonical in DATE_RESEARCH_FIELDS:
                     continue

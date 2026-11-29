@@ -21,8 +21,8 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.2.8"
-PREVIOUS_SHA256 = "dc33cb2372f3e7bca9d5217e5dd31fceb046b974f1d8eb8857a1405944bdab21"
+PREVIOUS_VERSION = "0.2.9"
+PREVIOUS_SHA256 = "e54d462f14e9ad0a8af1ae623a1cba5a2d894c31ff6f11f7f3c15d2fd28cf54d"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
 
@@ -183,8 +183,61 @@ def workspace_hashes(path):
             for p in sorted(path.rglob("*")) if p.is_file()}
 
 
+def exercise_labs(client):
+    """Drive the installed HTTP routes using public synthetic prices only."""
+    matrix = client.json("/api/research/capability-matrix")
+    routes = sorted({row["href"] for row in matrix["capabilities"]})
+    require(matrix["total"] >= 21 and len(matrix["domains"]) >= 7, "Capability inventory is incomplete")
+    for route in routes:
+        require(b'<main ' in client.request(route), "Capability route did not open its workspace")
+    form = client.json("/api/research/data-intake/example")
+    preview = client.json("/api/research/data-intake/preview", {"document": form})
+    require(preview["frozen"] is False and len(preview["coverage"]) == 2, "Input preview lost coverage")
+    frozen = client.json("/api/research/data-intake/freeze", {"document": form, "preview_ref": preview["snapshot_ref"]})
+    require(frozen["frozen"] and frozen["mode"] == "CAPTURED", "User data did not freeze")
+    sample = client.json("/api/research/screener/sample", {})
+    first = client.json("/api/research/screener", sample["inputs"])
+    require(len(first["result"]["rows"]) == 6 and sample["record_count"] == 540, "Frozen sample lost assets")
+    second = client.json("/api/research/screener", {**sample["inputs"], "weights": {"momentum": 0, "volatility": 1, "liquidity": 0}})
+    diff = client.json("/api/research/notebook?ref=" + first["experiment_ref"] + "&compare=" + second["experiment_ref"])
+    require(diff["comparable"] and diff["results"]["count"] and diff["inputs"]["count"], "Weight change produced no comparison")
+    pair = [r["instrument"] for r in first["result"]["rows"][:2]]
+    positions = [{"instrument": asset, "weight_pct": weight, "shock_pct": shock}
+                 for asset, weight, shock in zip(pair, (50, 30), (-10, -20))]
+    require(b'<form' in client.request("/research/stress?from_screen=" + first["experiment_ref"]
+                                       + "&instrument=" + pair[0] + "&instrument=" + pair[1]), "Screen handoff failed")
+    stress = client.json("/api/research/stress", {"snapshot_ref": sample["snapshot_ref"], "as_of": sample["as_of"],
+                         "holdings": positions, "cash_pct": 20, "loss_budget_pct": 22})
+    result = stress["result"]
+    require(result["scenario"]["return_pct"] == -11 and result["reverse_stress"]["required_scale"] == 2
+            and result["historical"]["status"] == "AVAILABLE", "Portfolio values differ from hand calculation")
+    refs = {"screen": first["experiment_ref"], "alternate": second["experiment_ref"], "stress": stress["experiment_ref"]}
+    portable = client.request("/research/notebook/export?ref=" + refs["stress"])
+    assets = ReportAssets()
+    assets.feed(portable.decode())
+    require(refs["stress"].encode() in portable and not assets.external, "Notebook export is not self-contained")
+    return {"matrix_entries": matrix["total"], "workbench_routes": len(routes), "sample_ref": sample["snapshot_ref"],
+            "captured_ref": frozen["snapshot_ref"], "experiment_refs": refs, "screened_assets": 6,
+            "scenario_return_pct": result["scenario"]["return_pct"], "reverse_scale": result["reverse_stress"]["required_scale"],
+            "historical_intervals": result["coverage"]["return_intervals"], "result_changes": diff["results"]["count"],
+            "offline_html_sha256": digest(portable)}
+
+
+def verify_lab_restore(client, labs):
+    hashes = {}
+    for kind, ref in labs["experiment_refs"].items():
+        result = client.json("/api/research/notebook/replay", {"ref": ref})
+        require(result["status"] == "MATCH" and result["archived_sha256"] == result["recomputed_sha256"]
+                and result["snapshot_ref"] == labs["sample_ref"] and result["differences"]["count"] == 0,
+                "Restored experiment did not reproduce")
+        hashes[kind] = result["recomputed_sha256"]
+    export = client.request("/research/notebook/export?ref=" + labs["experiment_refs"]["stress"])
+    require(digest(export) == labs["offline_html_sha256"], "Restored offline report changed")
+    return hashes
+
+
 def check(wheel, previous, work):
-    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, "Prior wheel differs from the published v0.2.8 asset")
+    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, "Prior wheel differs from the published v0.2.9 asset")
     work = work.resolve()
     env = work / "fresh-environment"
     old_env = work / "upgrade-environment"
@@ -228,6 +281,7 @@ def check(wheel, previous, work):
     with local_app(old_python, upgraded / "app.sqlite3") as app:
         upgraded_report = check_history(app, old, connection)
         after_upgrade = produce(app, "first-after-upgrade", document=document)
+        labs = exercise_labs(app)
     current = work / "after-upgrade.zip"
     run([state, "backup", "--db", upgraded / "app.sqlite3", "--output", current], work)
 
@@ -243,6 +297,7 @@ def check(wheel, previous, work):
             if name == "current":
                 check_history(app, after_upgrade, connection)
                 after_restore = produce(app, "first-after-restore")
+                labs["restored_results"] = verify_lab_restore(app, labs)
     require(workspace_hashes(old_db.parent) == original, "Original workspace changed during upgrade or restore")
     benchmark = json.loads(run([python, "-I", ROOT / "scripts/benchmark_quant_knowledge.py", "--max-p95-ms", "750"], work))
     return {"schema": "finathink.install-acceptance.v1", "evidence_kind": "automated_public_synthetic",
@@ -252,7 +307,7 @@ def check(wheel, previous, work):
             "upgrade": {"original_unchanged": True, "prior_report_sha256": old["report_sha256"],
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
-            "search_benchmark": benchmark}
+            "research_labs": labs, "search_benchmark": benchmark}
 
 
 def main():
