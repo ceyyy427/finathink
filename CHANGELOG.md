@@ -74,6 +74,12 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.0 - 2026-11-29
+
+- CSV 行情支持中文与自定义列映射，确认预览后生成与同内容 JSON 一致的行情快照。
+- 筛选结果可继续做逐窗排名后验检验。纸面持仓可对比指定基准，并按同一观察区间分解相关性和波动贡献。
+- 研究包收录所选实验、其来源链与冻结行情，可在干净工作区逐项复算并恢复。[阶段计划与验收](docs/superpowers/plans/2026-11-29-phases-41-45.md)
+
 ## 0.3.0 - 2026-11-29
 
 - 新增中文研究能力矩阵与多标的行情导入。可按问题找到研究入口，先检查数据覆盖，再冻结行情。

@@ -2968,11 +2968,17 @@ class _Handler(BaseHTTPRequestHandler):
             raw = payload
         elif isinstance(payload, str):
             raw = payload.encode("utf-8")
+        elif isinstance(payload, dict) and payload.get("schema") == "finathink.casebook.v1":
+            from .research.lab_notebook import canonical
+
+            raw = canonical(payload).encode("utf-8")
         else:
             raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         if status == 303 and isinstance(payload, str) and re.fullmatch(r"/research/strategy-validation\?(?:study|source_job)=[A-Za-z0-9_-]+", payload):
             self.send_header("Location", payload)
+        if content_type == "application/vnd.finathink.case+json":
+            self.send_header("Content-Disposition", 'attachment; filename="finathink-research-case.json"')
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
@@ -3023,7 +3029,14 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, "application/json", {"error": "invalid content length"})
             return
         body_limit = 1_000_000
-        if urlsplit(self.path).path.rstrip("/") in {"/research/data-intake", "/api/research/data-intake/preview", "/api/research/data-intake/freeze"}:
+        request_path = urlsplit(self.path).path.rstrip("/")
+        if request_path in {"/research/casebook", "/api/research/casebook/verify", "/api/research/casebook/restore"}:
+            from .research.casebook import MAX_PACKAGE_BYTES
+
+            body_limit = 3 * MAX_PACKAGE_BYTES + 4096 if request_path == "/research/casebook" else MAX_PACKAGE_BYTES + 65536
+        if request_path in {"/research/data-intake", "/api/research/data-intake/preview", "/api/research/data-intake/freeze",
+                            "/research/csv-intake", "/api/research/csv-intake/columns",
+                            "/api/research/csv-intake/preview", "/api/research/csv-intake/freeze"}:
             from .data.local_price_file import MAX_PANEL_BYTES
 
             # A native form percent-encodes Unicode and JSON punctuation on the wire.
@@ -3056,8 +3069,14 @@ class _Handler(BaseHTTPRequestHandler):
             body = {key: (items[-1] if len(items) == 1 else items) for key, items in values.items()}
         else:
             try:
-                body = json.loads(raw or b"{}")
-            except (json.JSONDecodeError, UnicodeError, RecursionError):
+                if request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
+                                    "/api/research/casebook/export"}:
+                    from .research.casebook_format import parse_json
+
+                    body = parse_json((raw or b"{}").decode("utf-8"))
+                else:
+                    body = json.loads(raw or b"{}")
+            except (ValueError, UnicodeError, RecursionError):
                 self._send(400, "application/json", {"error": "请求需要有效的 JSON 或受保护表单，请检查文件格式与嵌套深度。"})
                 return
         parsed = urlsplit(self.path)

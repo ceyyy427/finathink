@@ -35,7 +35,7 @@ def _page(app, *, document="", summary=None, saved=False, error=""):
               if ref and not saved else "")
     return app.render_shell(BASE, "多标的行情导入", f'''<article class="lab-page"><header class="lab-intro"><h1>多标的行情导入</h1>
 <p>导入股票与 ETF 的日频行情。先逐标的核对覆盖范围，再用同一份数据做筛选和压力实验。</p></header>
-{notice}{preview}<form class="lab-form" action="{BASE}" method="post"><input type="hidden" name="_csrf" value="{escape(app.csrf_token)}">
+<p class="lab-actions"><a href="/research/csv-intake">从 CSV 文件映射列名并导入</a></p>{notice}{preview}<form class="lab-form" action="{BASE}" method="post"><input type="hidden" name="_csrf" value="{escape(app.csrf_token)}">
 <input type="hidden" name="preview_ref" value="{ref}"><label hidden data-lab-file-label>选择本地 JSON 文件<input type="file" accept=".json,application/json" data-lab-file></label>
 <label>行情 JSON<textarea required rows="9" name="document" data-lab-document spellcheck="false" aria-describedby="lab-format">{escape(document)}</textarea></label>
 <p id="lab-format">支持 1–20 个标的、最多 5000 条日频记录、1.5 MB。每条记录包含带时区的观测时间与首次可用时间。股票填写 EQUITY，基金填写 ETF。</p>

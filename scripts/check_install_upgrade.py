@@ -21,8 +21,8 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.2.9"
-PREVIOUS_SHA256 = "e54d462f14e9ad0a8af1ae623a1cba5a2d894c31ff6f11f7f3c15d2fd28cf54d"
+PREVIOUS_VERSION = "0.3.0"
+PREVIOUS_SHA256 = "8a0451d05694600d48457864916ab512d8fe98d667ea93089507c4ff4ea45e88"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
 
@@ -236,8 +236,76 @@ def verify_lab_restore(client, labs):
     return hashes
 
 
+def research_case(client, labs):
+    """Use installed public routes to create two branches with a shared upstream screen."""
+    prefix = "/api/research/"
+    source = labs["experiment_refs"]["screen"]
+    csv = client.request(prefix + "csv-intake/example").decode()
+    form = client.json(prefix + "data-intake/example")
+    detected = client.json(prefix + "csv-intake/columns", {"csv": csv})
+    draft = {"csv": csv, "mapping": detected["mapping"],
+             "metadata": {key: value for key, value in form.items() if key not in {"records", "asset_classes"}}}
+    preview = client.json(prefix + "csv-intake/preview", draft)
+    frozen = client.json(prefix + "csv-intake/freeze", {**draft, "preview_ref": preview["preview_ref"]})
+    require(frozen["frozen"] and frozen["snapshot_ref"] == labs["captured_ref"], "CSV and JSON disagree")
+    forward = client.json(prefix + "rank-validation", {"source_ref": source})
+    stress = client.json(prefix + "stress", {**client.json(prefix + "stress/sample", {})["inputs"], "source_ref": source})
+    benchmark = client.json(prefix + "benchmark", {**client.json(prefix + "benchmark/sample", {})["inputs"],
+                            "source_ref": stress["experiment_ref"]})
+    diversification = client.json(prefix + "diversification", {**client.json(prefix + "diversification/sample", {})["inputs"],
+                                  "source_ref": benchmark["experiment_ref"]})
+    ranks = forward["result"]["summary"]
+    require((ranks["period_count"], ranks["comparable_periods"], ranks["hits"]) == (6, 4, 3),
+            "Unexpected point-in-time validation coverage")
+    b, d = benchmark["result"], diversification["result"]
+    require(b["coverage"]["return_intervals"] == d["coverage"]["return_intervals"] == 89
+            and round(b["summary"]["tracking_error_pct"], 7) == 0.2220929
+            and round(d["summary"]["diversification_ratio"], 7) == 1.4376257,
+            "Benchmark or diversification disagrees with the fixed portfolio")
+    leaves = [forward["experiment_ref"], diversification["experiment_ref"]]
+    package = client.json(prefix + "casebook/export", {"refs": leaves, "include_snapshot": True})
+    expected = {source, *(row["experiment_ref"] for row in (forward, stress, benchmark, diversification))}
+    require({row["experiment_ref"] for row in package["experiments"]} == expected
+            and set(package["selected_refs"]) == set(leaves), "Selected research has the wrong ancestors")
+    return package, {"package_sha256": package["package_sha256"], "snapshot_ref": labs["sample_ref"],
+                     "csv_json_snapshot_ref": frozen["snapshot_ref"], "selected": len(leaves),
+                     "rank_windows": ranks["period_count"], "rank_mature_windows": ranks["comparable_periods"],
+                     "rank_hits": ranks["hits"], "common_intervals": b["coverage"]["return_intervals"],
+                     "tracking_error_pct": b["summary"]["tracking_error_pct"],
+                     "diversification_ratio": d["summary"]["diversification_ratio"]}
+
+
+def reopen_case(client, package):
+    prefix = "/api/research/"
+    body = {"package": package}
+    hashes = {}
+    require(not client.json(prefix + "notebook")["experiments"], "Cross-workspace destination was not empty")
+    mismatch_package = json.loads(json.dumps(package))
+    mismatch_package["package_sha256"] = "0" * 64
+    different = client.json(prefix + "casebook/verify", {"package": mismatch_package})
+    require(different["status"] == "DIFFERENT", "Changed package digest did not surface")
+    verified = client.json(prefix + "casebook/verify", body)
+    require(verified["status"] == "MATCH" and verified["package_sha256"] == verified["recomputed_package_sha256"]
+            and not client.json(prefix + "notebook")["experiments"], "Independent verification modified the workspace")
+    for row in verified["experiments"]:
+        require(row["status"] == "MATCH" and row["archived_sha256"] == row["recomputed_sha256"]
+                and row["differences"]["count"] == 0, "Independent experiment replay disagrees")
+        hashes[row["kind"]] = row["recomputed_sha256"]
+    refs = {row["experiment_ref"] for row in verified["experiments"]}
+    for _ in range(2):
+        restored = client.json(prefix + "casebook/restore", body)
+        require(set(restored["restored_refs"]) == refs, "Restore omitted a selected record or ancestor")
+    require({row["experiment_ref"] for row in client.json(prefix + "notebook")["experiments"]} == refs,
+            "Repeat restore introduced unrelated experiments")
+    for row in verified["experiments"]:
+        ref = row["experiment_ref"]
+        require(client.json(prefix + "notebook/replay", {"ref": ref})["recomputed_sha256"] == hashes[row["kind"]]
+                and ref.encode() in client.request("/research/notebook/export?ref=" + ref), "Reopened result changed")
+    return hashes
+
+
 def check(wheel, previous, work):
-    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, "Prior wheel differs from the published v0.2.9 asset")
+    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, "Prior wheel differs from the published v0.3.0 asset")
     work = work.resolve()
     env = work / "fresh-environment"
     old_env = work / "upgrade-environment"
@@ -268,6 +336,8 @@ def check(wheel, previous, work):
         connection = app.json("/api/data/connections")
         require(len(connection["connections"]) == 1, "Prior version did not persist a connection")
         old = produce(app, "archive-on-prior-wheel")
+        prior_labs = exercise_labs(app)
+        prior_hashes = verify_lab_restore(app, prior_labs)
     legacy = work / "previous-format.zip"
     run([old_python.with_name("finathink-state"), "backup", "--db", old_db, "--output", legacy], work)
     original = workspace_hashes(old_db.parent)
@@ -281,7 +351,11 @@ def check(wheel, previous, work):
     with local_app(old_python, upgraded / "app.sqlite3") as app:
         upgraded_report = check_history(app, old, connection)
         after_upgrade = produce(app, "first-after-upgrade", document=document)
+        require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on upgrade")
         labs = exercise_labs(app)
+        package, case = research_case(app, labs)
+    with local_app(python, work / "independent-case" / "app.sqlite3") as app:
+        case["results"] = reopen_case(app, package)
     current = work / "after-upgrade.zip"
     run([state, "backup", "--db", upgraded / "app.sqlite3", "--output", current], work)
 
@@ -294,6 +368,7 @@ def check(wheel, previous, work):
         run([state, "restore", "--archive", archive, "--to", target], work)
         with local_app(python, target / "app.sqlite3") as app:
             restores[name] = check_history(app, old, connection)
+            require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on restore")
             if name == "current":
                 check_history(app, after_upgrade, connection)
                 after_restore = produce(app, "first-after-restore")
@@ -307,7 +382,7 @@ def check(wheel, previous, work):
             "upgrade": {"original_unchanged": True, "prior_report_sha256": old["report_sha256"],
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
-            "research_labs": labs, "search_benchmark": benchmark}
+            "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case, "search_benchmark": benchmark}
 
 
 def main():

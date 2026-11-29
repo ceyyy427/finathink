@@ -7,6 +7,11 @@ WORKBENCHES = {"capabilities": ("capability_matrix", "研究能力矩阵"),
                "screener": ("screening_lab_routes", "横截面筛选"),
                "stress": ("stress_lab_routes", "组合压力实验"),
                "model-access": ("model_access_routes", "模型连接与解释"),
+               "csv-intake": ("csv_intake_routes", "导入 CSV 行情"),
+               "rank-validation": ("forward_lab_routes", "排名后验检验"),
+               "benchmark": ("portfolio_lab_routes", "自选基准比较"),
+               "diversification": ("portfolio_lab_routes", "持仓分散化诊断"),
+               "casebook": ("casebook_routes", "研究包复核"),
                "notebook": ("lab_notebook_routes", "研究实验档案")}
 PAGES = {"/research/" + name: label for name, (_, label) in WORKBENCHES.items()}
 

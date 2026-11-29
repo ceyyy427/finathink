@@ -15,19 +15,24 @@ DOMAIN = {"data": "数据准备", "factor": "因子研究", "strategy": "策略�
 _ROWS = (
     ("first", "data", "怎样拿到第一份报告？", "一段单标的行情或内置样例", "检查可用时间、动量和回撤，生成独立 HTML。", "报告、来源和快照指纹", "合成和用户输入分别标明。", "/start"),
     ("intake", "data", "我手上这批行情够用吗？", "带时区、币种和成交量单位的多标的 JSON", "预览每个标的的行数与日期，核对后冻结。", "覆盖表和输入指纹", "每批最多 20 个标的、5000 行日频行情。", "/research/data-intake"),
+    ("csv", "data", "怎样直接使用手上的 CSV 行情表？", "带开高低收量与两个时间的 CSV 文件", "识别中英文列、映射自定义字段，核对后冻结。", "逐标的覆盖、预览凭据与行情指纹", "1.5 MB、5000 行、20 个标的，可保留未知状态。", "/research/csv-intake"),
     ("feed", "data", "怎样接入自己的数据接口？", "接口地址、字段映射和所需凭证", "显式试连、映射并捕获已授权行情。", "连接回执和快照", "字段、权限与可取得区间由数据源决定。", "/settings/data-connections"),
     ("panel", "data", "哪些字段在研究当时已经可见？", "冻结行情、数据附件及面板定义", "对齐标的、日历、历史字段和可用时间。", "面板契约与附件指纹", "缺失字段和未知口径保留在面板中。", "/research/panels"),
     ("catalog", "factor", "哪些因子适合现有数据？", "研究问题、可用字段和因子分类", "检索定义、来源和可执行配方，查阅版本。", "定义、配方与来源记录", "可计算性和样本外有效性分别审核。", "/research/factor-library"),
     ("discovery", "factor", "研究假设怎样变成可检验的因子？", "中文假设、冻结面板与研究约束", "生成受控候选，核对数据要求并跟踪审核。", "候选、定义与检验记录", "假设需由本次样本检验。", "/research/experiments"),
     ("factor-test", "factor", "哪些信号稳健，何时发生衰减？", "因子版本与覆盖其输入的研究面板", "比较截面 IC、分组收益和跨窗稳定性。", "评分卡、窗口与有效样本", "样本不足的统计量保留缺数。", "/research/factor-suites"),
     ("screen", "factor", "同一时点哪些股票或 ETF 值得继续研究？", "同口径的多标的行情、截点与权重", "按动量、低波动和流动性排名，列出每项贡献。", "逐标的得分、排除理由与实验档案", "排名覆盖所选冻结股票池和样本窗。", "/research/screener"),
+    ("forward", "factor", "筛选时排名靠前的标的，后来表现如何？", "已归档的排名参数、多期行情和观察截止时间", "逐窗重建当时可见的排名并检查后续收益。", "分组收益差、命中率、秩相关与未到期窗口", "等权分组，受冻结股票池与可交易覆盖约束。", "/research/rank-validation"),
     ("ledger", "strategy", "策略假设如何落到逐笔纸面账本？", "策略模板、面板、成本与风控规则", "模拟持仓和成交，归因费用、滑点与净值。", "逐笔账本与基准轨迹", "按冻结的执行假设模拟。", "/research/strategies"),
     ("walk", "strategy", "改变参数或时期会怎样？", "已有策略账本、训练与样本外窗口", "冻结参数，逐个窗口比较候选和样本外表现。", "窗口表、稳健区与费用明细", "仅使用各自训练窗选参。", "/research/strategy-validation"),
     ("stress", "risk", "这些持仓在同一次冲击中会损失多少？", "持仓权重、现金、逐标的冲击与币种", "汇总压力损益、集中度与每一项贡献。", "情景归因表与实验档案", "单币种静态情景，现金收益取零。", "/research/stress"),
+    ("benchmark", "strategy", "我的持仓比指定 ETF 或股票多赚了多少？", "持仓、现金、同币种基准及共同报价", "逐段比较组合与基准，并按标的分解超额。", "分段收益、跟踪误差和超额贡献", "按固定权重模拟，现金计零收益。", "/research/benchmark"),
+    ("diversification", "risk", "持仓真的分散了吗？哪些标的贡献了波动？", "持仓权重、现金与共同可见报价", "用同一日期样本计算相关、协方差与波动贡献。", "相关矩阵、分散比和逐项波动贡献", "报告有效区间与样本数，保留负贡献与缺数。", "/research/diversification"),
     ("tail", "risk", "历史尾部损失有多大？多强的冲击会触及预算？", "共同可见行情、组合和损失预算", "计算经验 VaR、ES，求冲击倍率和可行边界。", "有效区间、尾部样本与预算求解", "历史统计的精度取决于共同观察数。", "/research/stress"),
     ("agents", "agents", "五类分析师分别依据什么？", "冻结快照、角色映射和授权材料", "预览角色证据、调用已配置的提供商并核对回传。", "材料清单、调用日志与经理综合", "按本次运行显示实际参与的角色。", "/research/model-workbench"),
     ("codex", "agents", "怎样把研究问题交给 Codex？", "冻结的问题、输入范围及已配置的执行器", "领取研究任务，回传方案并校验交接。", "交接记录与回传回执", "交接状态与回传校验分别记录。", "/research/model-workbench"),
     ("models", "agents", "自己的电脑能解释这份证据吗？", "公开样例或快照；已安装的本地模型", "用本机推理解释选定材料，或显式测试官方连接。", "通道、模型、材料摘要与运行回执", "本机推理和官方账户授权分别展示。", "/research/model-access"),
+    ("casebook", "evidence", "怎样将一项研究交给另一工作区独立复核？", "选定实验、来源档案和原始冻结行情", "审阅导出范围，在新工作区逐份复算，再选择恢复。", "逐档案摘要、差异与复核状态", "每包一份冻结行情，包含所选实验的来源链。", "/research/casebook"),
     ("knowledge", "learning", "这个方法该怎样学，如何找反例？", "中文关键词、方法或学习主题", "检索量化知识、研究方法与学习路径。", "条目、示例与来源", "检索结果按收录资料范围给出。", "/knowledge"),
     ("review", "learning", "复盘结论能经得起下一次验证吗？", "已结算的纸面结果、复盘和审核意见", "版本化记录结论，并对照原始研究成对复跑。", "审核回执与成对研究结果", "影响研究规则的变更需审核。", "/research/learning"),
     ("pool", "learning", "怎样持续观察一组候选？", "冻结研究池、观察日和决策引用", "按日期保留观察并跟踪入池理由。", "研究池版本与观察记录", "以当次冻结的成员为准。", "/research/pools"),
@@ -77,10 +82,10 @@ def route(app, method, path, query, body):
         recent = latest_by_kind(app)
         result["context"] = context
         for r in result["capabilities"]:
-            k = {"screen": "screen", "stress": "stress", "tail": "stress"}.get(r["id"])
+            k = {"tail": "stress"}.get(r["id"], r["id"])
             if k in recent:
                 r["latest_experiment"] = "/research/notebook?ref=" + recent[k]
-            if ref and r["id"] in {"screen", "stress", "tail", "models"}:
+            if ref and r["id"] in {"screen", "stress", "tail", "models", "forward", "benchmark", "diversification"}:
                 r["href"] += "?snapshot_ref=" + ref
     except FileNotFoundError:
         return 404, "application/json", {"error": "工作区找不到这份冻结行情。"}
@@ -108,7 +113,7 @@ def route(app, method, path, query, body):
             blocks.append(f'<section class="lab-domain"><h2>{domain}</h2><div>{"".join(rows)}</div></section>')
     context_html = (f'<p class="lab-note">当前快照 · {escape(context["mode"])} · 截至 {escape(context["as_of"])}，'
                     f'共有 {context["instruments"]} 个可见标的、{context["dates"]} 个观测日、{context["visible_rows"]} 条可见记录，'
-                    f'其中 {context["tradable_rows"]} 条声明未停牌。可把原快照带入筛选、压力实验或模型解释。</p>'
+                    f'其中 {context["tradable_rows"]} 条声明未停牌。用下方入口可在同一份快照上做筛选、后验检验、组合研究或模型解释。</p>'
                     if context else "")
     inner = f'''<article class="lab-page"><header class="lab-intro"><h1>研究能力矩阵</h1><p>从你要回答的问题出发，找到所需数据、计算入口和可以核对的证据。</p></header>
 <form action="/research/capabilities" method="get" class="lab-form lab-filter" role="search"><input type="hidden" name="snapshot_ref" value="{escape(ref)}"><label>研究问题或关键词<input type="search" name="q" value="{term}" maxlength="80" placeholder="如：回撤、ETF、复算"></label>
