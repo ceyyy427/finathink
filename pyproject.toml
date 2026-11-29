@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "finathink"
-version = "0.2.9"
+version = "0.3.0"
 description = "Finathink — Financial Research Optimizer for governed, auditable research"
 requires-python = ">=3.11"
 dependencies = ["numpy>=2.0,<3", "pandas>=2.2,<4"]
 
 [project.scripts]
+finathink-model-check = "finahinking.research.model_access_check:main"
 finahinking = "finahinking.local_app:main"
 finathink = "finahinking.local_app:main"
 finathink-state = "finahinking.maintenance:main"

@@ -64,6 +64,8 @@ from finahinking.research.atlas_routes import ASSETS as ATLAS_ASSETS
 from finahinking.research.atlas_workspace import VIEWS as ATLAS_VIEWS
 from finahinking.research.atlas_workspace import masthead, overview_plate
 from finahinking.research.diagnostic_page import DIAGNOSTIC_CSS, diagnostic_page
+from finahinking.research.lab_routes import PAGES as LAB_PAGES
+from finahinking.research.lab_routes import route as lab_route
 from finahinking.workbench_ui import (
     BLUE_WHITE_CSS,
     nav_icon,
@@ -1127,6 +1129,7 @@ class LocalApplication:
         return {
             "/": "研究总览",
             "/start": "第一份研究报告",
+            **LAB_PAGES,
             "/events": "市场事件",
             "/explore": "探索研究",
             "/knowledge": "知识学习",
@@ -1234,6 +1237,7 @@ class LocalApplication:
         names = self._page_names()
         groups = (
             ("研究", "nav-workspace", ("/", "/start", "/research/jobs", "/research/model-workbench", "/events", "/knowledge", "/research/experiments", "/strategy", "/research/strategy-validation", "/research/learning")),
+            ("研究实验", "nav-labs", tuple(LAB_PAGES)),
             ("资料", "nav-library", ("/library/methods", "/library/behavior", "/library/lessons")),
             ("学习", "nav-learn", ("/explore", "/quant", "/research", "/research/workbench", "/research/compare", "/workbench", "/ml", "/parameter", "/workspace", "/community", "/settings/engines", "/settings/data-sources")),
             ("系统", "nav-system", ("/research/panels", "/settings/data-connections", "/settings/providers", "/research/maintenance", "/diagnostics")),
@@ -1307,7 +1311,7 @@ class LocalApplication:
                 '<main class="workspace-layout workspace-layout--overview" id="main" tabindex="-1">'
                 f'{overview_plate(self._run_repository)}<div class="workspace">{content}</div>{inspector_html}</main>'
             )
-        elif page in ATLAS_VIEWS or page in {"/start", "/research/strategy-validation", "/research/model-workbench"}:
+        elif page in LAB_PAGES or page in ATLAS_VIEWS or page in {"/start", "/research/strategy-validation", "/research/model-workbench"}:
             layout = f'<main class="workspace-layout workspace-layout--atlas" id="main" tabindex="-1">{body}</main>'
         else:
             layout = (
@@ -1959,6 +1963,8 @@ class LocalApplication:
         parsed = urlsplit(path)
         query = parse_qs(parsed.query) if query is None else query
         clean = parsed.path.rstrip("/") or "/"
+        if (lab_response := lab_route(self, method, clean, query, body)) is not None:
+            return lab_response
         if clean == "/start/trial" or clean.startswith("/start/trial/"):
             from .first_report_trial import route as trial_route
 
@@ -3017,6 +3023,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, "application/json", {"error": "invalid content length"})
             return
         body_limit = 1_000_000
+        if urlsplit(self.path).path.rstrip("/") in {"/research/data-intake", "/api/research/data-intake/preview", "/api/research/data-intake/freeze"}:
+            from .data.local_price_file import MAX_PANEL_BYTES
+
+            # A native form percent-encodes Unicode and JSON punctuation on the wire.
+            body_limit = 3 * MAX_PANEL_BYTES + 4096
         if urlsplit(self.path).path.rstrip("/") == "/api/research/snapshots/import-local":
             from .data.local_price_file import MAX_FILE_BYTES
 

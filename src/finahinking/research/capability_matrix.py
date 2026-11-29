@@ -1,0 +1,118 @@
+"""Question-first inventory of executable workbenches with their data and evidence contracts."""
+
+import sqlite3
+from html import escape
+from unicodedata import normalize
+
+from finahinking.data.snapshot_store import SnapshotStore
+
+from .lab_notebook import latest_by_kind, require_ref
+
+DOMAIN = {"data": "数据准备", "factor": "因子研究", "strategy": "策略验证", "risk": "组合风险",
+          "agents": "模型协作", "learning": "知识与复盘", "evidence": "证据复现"}
+
+# Each row describes the public entry point and the observable evidence produced there.
+_ROWS = (
+    ("first", "data", "怎样拿到第一份报告？", "一段单标的行情或内置样例", "检查可用时间、动量和回撤，生成独立 HTML。", "报告、来源和快照指纹", "合成和用户输入分别标明。", "/start"),
+    ("intake", "data", "我手上这批行情够用吗？", "带时区、币种和成交量单位的多标的 JSON", "预览每个标的的行数与日期，核对后冻结。", "覆盖表和输入指纹", "每批最多 20 个标的、5000 行日频行情。", "/research/data-intake"),
+    ("feed", "data", "怎样接入自己的数据接口？", "接口地址、字段映射和所需凭证", "显式试连、映射并捕获已授权行情。", "连接回执和快照", "字段、权限与可取得区间由数据源决定。", "/settings/data-connections"),
+    ("panel", "data", "哪些字段在研究当时已经可见？", "冻结行情、数据附件及面板定义", "对齐标的、日历、历史字段和可用时间。", "面板契约与附件指纹", "缺失字段和未知口径保留在面板中。", "/research/panels"),
+    ("catalog", "factor", "哪些因子适合现有数据？", "研究问题、可用字段和因子分类", "检索定义、来源和可执行配方，查阅版本。", "定义、配方与来源记录", "可计算性和样本外有效性分别审核。", "/research/factor-library"),
+    ("discovery", "factor", "研究假设怎样变成可检验的因子？", "中文假设、冻结面板与研究约束", "生成受控候选，核对数据要求并跟踪审核。", "候选、定义与检验记录", "假设需由本次样本检验。", "/research/experiments"),
+    ("factor-test", "factor", "哪些信号稳健，何时发生衰减？", "因子版本与覆盖其输入的研究面板", "比较截面 IC、分组收益和跨窗稳定性。", "评分卡、窗口与有效样本", "样本不足的统计量保留缺数。", "/research/factor-suites"),
+    ("screen", "factor", "同一时点哪些股票或 ETF 值得继续研究？", "同口径的多标的行情、截点与权重", "按动量、低波动和流动性排名，列出每项贡献。", "逐标的得分、排除理由与实验档案", "排名覆盖所选冻结股票池和样本窗。", "/research/screener"),
+    ("ledger", "strategy", "策略假设如何落到逐笔纸面账本？", "策略模板、面板、成本与风控规则", "模拟持仓和成交，归因费用、滑点与净值。", "逐笔账本与基准轨迹", "按冻结的执行假设模拟。", "/research/strategies"),
+    ("walk", "strategy", "改变参数或时期会怎样？", "已有策略账本、训练与样本外窗口", "冻结参数，逐个窗口比较候选和样本外表现。", "窗口表、稳健区与费用明细", "仅使用各自训练窗选参。", "/research/strategy-validation"),
+    ("stress", "risk", "这些持仓在同一次冲击中会损失多少？", "持仓权重、现金、逐标的冲击与币种", "汇总压力损益、集中度与每一项贡献。", "情景归因表与实验档案", "单币种静态情景，现金收益取零。", "/research/stress"),
+    ("tail", "risk", "历史尾部损失有多大？多强的冲击会触及预算？", "共同可见行情、组合和损失预算", "计算经验 VaR、ES，求冲击倍率和可行边界。", "有效区间、尾部样本与预算求解", "历史统计的精度取决于共同观察数。", "/research/stress"),
+    ("agents", "agents", "五类分析师分别依据什么？", "冻结快照、角色映射和授权材料", "预览角色证据、调用已配置的提供商并核对回传。", "材料清单、调用日志与经理综合", "按本次运行显示实际参与的角色。", "/research/model-workbench"),
+    ("codex", "agents", "怎样把研究问题交给 Codex？", "冻结的问题、输入范围及已配置的执行器", "领取研究任务，回传方案并校验交接。", "交接记录与回传回执", "交接状态与回传校验分别记录。", "/research/model-workbench"),
+    ("models", "agents", "自己的电脑能解释这份证据吗？", "公开样例或快照；已安装的本地模型", "用本机推理解释选定材料，或显式测试官方连接。", "通道、模型、材料摘要与运行回执", "本机推理和官方账户授权分别展示。", "/research/model-access"),
+    ("knowledge", "learning", "这个方法该怎样学，如何找反例？", "中文关键词、方法或学习主题", "检索量化知识、研究方法与学习路径。", "条目、示例与来源", "检索结果按收录资料范围给出。", "/knowledge"),
+    ("review", "learning", "复盘结论能经得起下一次验证吗？", "已结算的纸面结果、复盘和审核意见", "版本化记录结论，并对照原始研究成对复跑。", "审核回执与成对研究结果", "影响研究规则的变更需审核。", "/research/learning"),
+    ("pool", "learning", "怎样持续观察一组候选？", "冻结研究池、观察日和决策引用", "按日期保留观察并跟踪入池理由。", "研究池版本与观察记录", "以当次冻结的成员为准。", "/research/pools"),
+    ("evidence", "evidence", "一项结论能追溯到什么材料？", "已归档研究、面板或受控附件", "核对报告、决策与原始证据引用。", "来源链和核查状态", "展示本工作区已归档的证据。", "/research/atlas/evidence"),
+    ("reproduce", "evidence", "不同工作区能复现原来的研究吗？", "研究包、冻结输入和可复算版本", "导出研究包，在干净工作区还原并核对差异。", "包清单与逐项复算结果", "按对应研究类型和版本验证。", "/research/compare"),
+    ("notebook", "evidence", "两次实验为什么得出了不同的结论？", "已保存的筛选或组合压力实验", "比较输入与逐项结果，用原快照复算并导出 HTML。", "内容指纹、差异与复算回执", "同类、同快照、同时点的数值提供可比差额。", "/research/notebook"),
+)
+_FIELDS = ("id", "domain", "question", "inputs", "method", "evidence", "scope", "href")
+
+
+def catalog(query):
+    if set(query) - {"q", "domain"} or any(len(v) != 1 for v in query.values()):
+        raise ValueError("请使用一个搜索词和一个研究领域。")
+    term = normalize("NFKC", query.get("q", [""])[0]).strip().casefold()
+    domain = query.get("domain", [""])[0]
+    if len(term) > 80 or (domain and domain not in DOMAIN):
+        raise ValueError("请输入 80 字以内的关键词，并选择已有研究领域。")
+    entries = [dict(zip(_FIELDS, row)) for row in _ROWS if not domain or row[1] == domain]
+    found = [r for r in entries if all(fragment in (DOMAIN[r["domain"]] + " " +
+             " ".join(r.values())).casefold() for fragment in term.split())]
+    return {"schema": "finathink.capabilities.v1", "total": len(_ROWS), "count": len(found),
+            "domains": DOMAIN, "capabilities": found}
+
+
+def route(app, method, path, query, body):
+    api = path.startswith("/api/")
+    if method != "GET":
+        return 405, "application/json", {"error": "能力矩阵支持读取。"}
+    try:
+        reference = query.get("snapshot_ref", [""])
+        if len(reference) != 1:
+            raise ValueError("请选择一份快照。")
+        ref = reference[0]
+        result = catalog({k: v for k, v in query.items() if k != "snapshot_ref"})
+        context = None
+        if ref:
+            require_ref(ref)
+            root = app.artifact_root / "snapshots"
+            if not root.is_dir():
+                raise FileNotFoundError()
+            snapshot = SnapshotStore(root).load(ref)
+            seen = snapshot.available_observations()
+            context = {"snapshot_ref": ref, "as_of": snapshot.as_of.isoformat(), "mode": snapshot.mode,
+                       "instruments": len({r.instrument for r in seen}), "visible_rows": len(seen),
+                       "dates": len({r.timestamp.tz_convert("UTC").date() for r in seen}),
+                       "tradable_rows": sum(r.suspended is False for r in seen)}
+        recent = latest_by_kind(app)
+        result["context"] = context
+        for r in result["capabilities"]:
+            k = {"screen": "screen", "stress": "stress", "tail": "stress"}.get(r["id"])
+            if k in recent:
+                r["latest_experiment"] = "/research/notebook?ref=" + recent[k]
+            if ref and r["id"] in {"screen", "stress", "tail", "models"}:
+                r["href"] += "?snapshot_ref=" + ref
+    except FileNotFoundError:
+        return 404, "application/json", {"error": "工作区找不到这份冻结行情。"}
+    except (OSError, sqlite3.Error):
+        return 503, "application/json", {"error": "暂时无法读取工作区的行情与档案。"}
+    except (ValueError, TypeError):
+        return 422, "application/json", {"error": "请检查搜索词和领域。"}
+    if api:
+        return 200, "application/json", result
+    current = query.get("domain", [""])[0]
+    options = "".join(f'<option value="{key}"{" selected" if key == current else ""}>{label}</option>'
+                      for key, label in DOMAIN.items())
+    term = escape(query.get("q", [""])[0], quote=True)
+    blocks = []
+    for key, domain in DOMAIN.items():
+        rows = []
+        for r in result["capabilities"]:
+            if r["domain"] != key:
+                continue
+            receipt = (f'<p><a href="{r["latest_experiment"]}">查看本工作区最近的实验档案</a></p>'
+                       if "latest_experiment" in r else "")
+            rows.append(f'''<article class="lab-capability"><h3><a href="{r['href']}">{r['question']}</a></h3>
+<p>{r['method']}</p><dl><div><dt>需要</dt><dd>{r['inputs']}</dd></div><div><dt>可核对</dt><dd>{r['evidence']}</dd></div></dl><small>{r['scope']}</small>{receipt}</article>''')
+        if rows:
+            blocks.append(f'<section class="lab-domain"><h2>{domain}</h2><div>{"".join(rows)}</div></section>')
+    context_html = (f'<p class="lab-note">当前快照 · {escape(context["mode"])} · 截至 {escape(context["as_of"])}，'
+                    f'共有 {context["instruments"]} 个可见标的、{context["dates"]} 个观测日、{context["visible_rows"]} 条可见记录，'
+                    f'其中 {context["tradable_rows"]} 条声明未停牌。可把原快照带入筛选、压力实验或模型解释。</p>'
+                    if context else "")
+    inner = f'''<article class="lab-page"><header class="lab-intro"><h1>研究能力矩阵</h1><p>从你要回答的问题出发，找到所需数据、计算入口和可以核对的证据。</p></header>
+<form action="/research/capabilities" method="get" class="lab-form lab-filter" role="search"><input type="hidden" name="snapshot_ref" value="{escape(ref)}"><label>研究问题或关键词<input type="search" name="q" value="{term}" maxlength="80" placeholder="如：回撤、ETF、复算"></label>
+<label>研究领域<select name="domain"><option value="">全部领域</option>{options}</select></label><button>查找能力</button><a href="/research/capabilities">重置</a></form>
+<p class="lab-note" aria-live="polite">找到 {result['count']} 项，共 {result['total']} 项研究能力。</p>{context_html}
+{''.join(blocks) or '<p class="lab-card">没有匹配的研究问题。试试“权重”或“数据”，或重置研究领域。</p>'}</article>'''
+    return 200, "text/html; charset=utf-8", app.render_shell(path, "研究能力矩阵", inner, styles=("/assets/research-labs.css",))

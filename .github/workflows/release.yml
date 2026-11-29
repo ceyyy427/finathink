@@ -45,6 +45,7 @@ jobs:
           python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" --examples-output dist/finathink-phase33-examples.zip
           git archive --format=tar.gz --output="dist/finathink-${GITHUB_REF_NAME}.tar.gz" "$GITHUB_SHA"
           cp docs/verification/phase34-codex-synthetic.json dist/finathink-codex-synthetic-receipt.json
+          cp docs/verification/phase39-model-access.json dist/finathink-model-access-receipts.json
           (cd dist && sha256sum -- ./*.whl ./*.tar.gz ./*.zip ./*.json > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
@@ -87,6 +88,7 @@ jobs:
           (cd dist && sha256sum --check SHA256SUMS)
           python scripts/check_release_receipts.py dist
           cp docs/INSTALL_FIRST_REPORT.md dist/finathink-install-guide.md
+          cp docs/RESEARCH_CAPABILITY_MATRIX.md dist/finathink-capability-guide.md
           cp scripts/first_report_blocker.html dist/first_report_blocker.html
           cp tests/fixtures/first_report/synthetic_prices.json dist/first-report-prices.json
           (cd dist && sha256sum -- ./*.whl ./*.tar.gz ./*.zip ./*.json ./*.md ./*.html > SHA256SUMS && sha256sum --check SHA256SUMS)

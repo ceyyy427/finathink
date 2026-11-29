@@ -123,7 +123,7 @@ def _guide(app, initial, trial):
 <details id="start-checks" class="first-details" hidden><summary>查看输入检查与限制</summary><ul></ul></details>
 <div class="first-actions"><button id="start-submit" type="button" class="first-primary" disabled>生成离线报告</button>
 <button id="start-refresh" type="button" hidden>重新读取</button>
-<a id="start-open" hidden>打开报告</a><a id="start-download" class="first-primary" hidden>下载独立 HTML</a></div>
+<a id="start-open" hidden>打开报告</a><a id="start-download" class="first-primary" hidden>下载独立 HTML</a></div><p><a href="/research/capabilities">下一步可以研究什么？浏览能力矩阵</a></p>
 <p id="start-download-help" hidden>保存后直接用浏览器打开 .html 文件，即使关闭 Finathink 或断开网络，也能阅读结论、数据来源和证据。</p>
 <a id="start-job" hidden>查看完整任务记录</a>
 <noscript><p>准备数据或生成新报告需要启用浏览器 JavaScript。已下载的 HTML 可以直接阅读。</p>{offline_fallback}</noscript>

@@ -14,6 +14,29 @@ from check_install_upgrade import PREVIOUS_SHA256, PREVIOUS_VERSION
 def check(directory):
     wheel, = directory.glob("finathink-*.whl")
     sha = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    model_path = directory / "finathink-model-access-receipts.json"
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    if (model.get("data") != "PUBLIC_SYNTHETIC" or model.get("schema_version") != "model-access-check.v1"
+            or model.get("finathink_version") != wheel.name.split("-")[1]):
+        raise ValueError("Published model evidence has the wrong scope or version")
+    cases = {(r["channel"], r["task"]): r for r in model["receipts"]}
+    for channel, task in (("local-openai", "price-direction"), ("local-deepseek", "price-direction"),
+                          ("local-openai", "window-explanation")):
+        row = cases[channel, task]
+        if (row["status"] != "MATCHED" or row["http_status"] != 200 or not row["inference_completed"]
+                or not row["inference_post_dispatched"] or row["official_account_verified"]
+                or not row["on_disk_weights"]["sha256_verified"] or len(row["weight_sha256"]) != 64):
+            raise ValueError("Missing measured model execution or weight verification")
+    window = cases["local-openai", "window-explanation"]
+    if (set(window["window_checks"]) != {"statement", "return_pct", "drawdown_pct", "return_refs", "drawdown_refs", "limitation"}
+            or not all(window["window_checks"].values())):
+        raise ValueError("The measured window explanation did not match its frozen evidence")
+    for channel in ("openai-official", "deepseek-official"):
+        row = cases[channel, None]
+        if (row["action"] != "probe" or row["inference_post_dispatched"] or row["official_account_verified"]
+                or not row["endpoint_reached"] or not row["tls_verified"] or not row["http_status"]):
+            raise ValueError("Anonymous official connectivity and account inference must be distinguished")
+    platforms = []
     for label, system in (("macos", "Darwin"), ("linux", "Linux")):
         receipt = json.loads((directory / f"install-{label}.json").read_text(encoding="utf-8"))
         if receipt["schema"] != "finathink.install-acceptance.v1" or receipt["evidence_kind"] != "automated_public_synthetic":
@@ -37,6 +60,14 @@ def check(directory):
             raise ValueError(f"{label} does not confirm all historical report copies")
         if receipt["candidate"]["finathink"] != wheel.name.split("-")[1]:
             raise ValueError(f"{label} version does not match the wheel")
+        labs = receipt["research_labs"]
+        if (labs["matrix_entries"] < 21 or labs["screened_assets"] != 6 or labs["historical_intervals"] != 89
+                or labs["scenario_return_pct"] != -11 or labs["reverse_scale"] != 2 or not labs["result_changes"]
+                or set(labs["restored_results"]) != {"screen", "alternate", "stress"}):
+            raise ValueError(f"{label} did not reproduce the expected quantitative experiments")
+        platforms.append(labs)
+    if platforms[0] != platforms[1]:
+        raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
         reports = ElementTree.fromstring(archive.read("browser-results.xml")).findall(".//testsuite")
         if archive.read("wheel.sha256").decode().strip() != sha:
