@@ -1,11 +1,15 @@
 """Carry an actual downloaded file between independent loopback workspaces."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
+from finahinking.data.local_price_file import price_snapshot
 from finahinking.local_app import LocalAppConfig
-from finahinking.research.lab_notebook import canonical, recent_experiments
+from finahinking.research.lab_inputs import format_example
+from finahinking.research.lab_notebook import canonical, recent_experiments, record_experiment
+from finahinking.research.screening_lab import screen_experiment
 from tests.p7_5.test_phase4_browser import browser, observed_page
 from tests.p7_5.test_phase5_browser import http_app, serve
 from tests.research.test_casebook import BASE, make_lineage
@@ -73,3 +77,37 @@ def test_native_download_verify_before_restore_at_phone_width(http_app, observed
         page.get_by_role('button', name='确认导入已复核的 5 份实验').press('Enter')
         assert page.get_by_role('heading', name='研究包已导入').is_visible()
         assert {r['experiment_ref'] for r in recent_experiments(recipient)[0]} == set(refs.values())
+
+
+def test_preview_wraps_long_dataset_source_and_symbol_with_wide_fallback_fonts(http_app, observed_page):
+    app, base = http_app
+    page, _, _ = observed_page
+    document = format_example()
+    symbol = 'W' * 64
+    document['source_declaration'] = '原始行情由' + 'W' * 145 + '提供'
+    document['asset_classes'][symbol] = document['asset_classes'].pop('EQ-A')
+    for row in document['records']:
+        if row['instrument'] == 'EQ-A':
+            row['instrument'] = symbol
+    snapshot = replace(price_snapshot(document, multi=True), dataset_id='W' * 128)
+    app.research_service.snapshots.save(snapshot)
+    inputs, result = screen_experiment(snapshot, {'lookback': 2, 'instruments': [symbol]})
+    ref = record_experiment(app, 'screen', inputs, result)['experiment_ref']
+    page.set_viewport_size({'width': 375, 'height': 812})
+    assert page.goto(base + BASE + '?ref=' + ref, wait_until='networkidle').ok
+    page.add_style_tag(content='''#case-preview {
+      font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+      letter-spacing: .13em;
+    }''')
+    preview = page.locator('#case-preview')
+    assert preview.get_by_text(snapshot.dataset_id, exact=True).is_visible()
+    assert preview.locator('p').filter(has_text=document['source_declaration']).is_visible()
+    assert preview.get_by_text('筛选范围为' + symbol + '。', exact=True).is_visible()
+    assert preview.get_by_text(snapshot.fingerprint, exact=True).is_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    # The page margin can hide a short spill past a nested card even when the viewport still fits.
+    assert preview.locator('p').evaluate_all('''ps => ps.every(p => {
+      const bounds = p.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(p);
+      return [...range.getClientRects()].every(rect => rect.right <= bounds.right + 1);
+    })''')

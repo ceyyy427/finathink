@@ -36,6 +36,7 @@
 .portfolio-corr-positive{background:#e1eae0}.portfolio-corr-negative{background:#f4e5d9}.portfolio-corr-flat{color:#627067}
 .portfolio-page input[readonly]{background:#f1f3ed!important}
 
+#case-preview{overflow-wrap:anywhere}
 @media(max-width:700px){
   .lab-page .casebook-fingerprints{table-layout:fixed}
   .casebook-fingerprints :is(th,td):first-child{width:5.25em;white-space:nowrap}
