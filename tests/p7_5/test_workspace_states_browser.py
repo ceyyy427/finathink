@@ -179,7 +179,7 @@ def test_mobile_drawer_never_covers_first_paint_and_returns_in_dark_mode(http_ap
 @pytest.mark.parametrize("route,button_text", [
     ("/research/pitch", "运行研究并核对五池"),
     ("/research/practice?lesson=momentum", "用合成样例演算"),
-])
+], ids=["pitch", "practice"])
 def test_pending_native_post_responds_once_and_restores_on_back(http_app, observed_page, route, button_text):
     from urllib.parse import parse_qs
 

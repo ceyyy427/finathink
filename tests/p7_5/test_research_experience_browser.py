@@ -40,6 +40,8 @@ def test_ambiguity_stays_local_and_frozen_data_reaches_the_next_question(http_ap
 
 
 def test_maintenance_result_is_available_both_before_and_after_local_search(http_app, observed_page):
+    from playwright.sync_api import expect
+
     _, base = http_app
     page, _, diagnostics = observed_page
     page.goto(base + "/library/methods")
@@ -47,7 +49,7 @@ def test_maintenance_result_is_available_both_before_and_after_local_search(http
     assert action.get_attribute("href") == "/research/method-check"
     page.get_by_label("检索资料").fill("维护")
     page.get_by_role("button", name="检索", exact=True).click()
-    page.wait_for_function("document.querySelector('[data-asset-status]').innerText.includes('找到 1 项')")
+    expect(page.locator("[data-asset-status]")).to_contain_text("找到 1 项")
     action.click()
     assert page.get_by_role("heading", name="方法资料检查").is_visible()
     assert page.get_by_role("table").get_by_text("必需资料齐全", exact=True).count() >= 6
