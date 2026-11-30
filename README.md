@@ -22,7 +22,7 @@ python -m pip install ./finathink-*.whl
 finathink --offline --db ./workspace/app.sqlite3 --port 8765
 ```
 
-保持终端运行，打开「第一份研究报告」，选择离线示例，核对标的与日期后提交。任务完成时可下载 HTML，关闭服务后仍能阅读。下次用同一路径启动，就能找回这份研究。[打开本机首份报告](http://127.0.0.1:8765/start) · [Windows 与源码安装](docs/QUICKSTART.md) · [升级和备份](docs/INSTALL_FIRST_REPORT.md)
+保持终端运行，打开「第一份研究报告」，点「准备内置样例」。核对标的与日期，再点「生成离线报告」。完成后选择「下载独立 HTML」，关闭服务后仍能阅读。下次用同一路径启动，就能找回这份研究。[打开本机首份报告](http://127.0.0.1:8765/start) · [Windows 与源码安装](docs/QUICKSTART.md) · [升级和备份](docs/INSTALL_FIRST_REPORT.md)
 
 ## 从两份年报开始
 
