@@ -263,6 +263,7 @@ def test_saved_user_snapshot_to_frozen_factor_report_and_replay(tmp_path, observ
         page.locator('[data-freeze-ack]').check()
         page.get_by_role('button', name='冻结候选', exact=True).click()
         page.wait_for_selector('[data-study-state="FROZEN"]')
+        page.get_by_text('使用预留测试期', exact=True).press('Enter')
         page.get_by_role('button', name='读取一次冻结测试集').click()
         page.wait_for_selector('[data-study-state="TEST_EVALUATED"]', timeout=30_000)
         study_path = page.url.removeprefix(base)

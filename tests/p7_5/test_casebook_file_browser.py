@@ -55,9 +55,11 @@ def test_native_download_verify_before_restore_at_phone_width(http_app, observed
         assert page.goto(target + BASE, wait_until='networkidle').ok
         picker = page.get_by_label('选择本机研究包')
         if picker.is_visible():
+            picker.focus()
             picker.set_input_files(downloaded)
             page.get_by_text('已载入文件，可以独立复核。').wait_for()
-            assert page.get_by_role('button', name='独立复核研究包').evaluate('e => e === document.activeElement')
+            assert picker.evaluate('e => e === document.activeElement')
+            assert not page.get_by_label('研究包 JSON').is_visible()
         else:
             page.get_by_label('研究包 JSON').fill(data)
         page.get_by_role('button', name='独立复核研究包').press('Enter')

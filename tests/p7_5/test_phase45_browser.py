@@ -99,7 +99,11 @@ def test_invalid_csv_file_can_be_repaired_by_pasting(http_app, observed_page):
     file.set_input_files({"name": "prices.csv", "mimeType": "text/csv", "buffer": bytes([0xFE])})
     page.locator("[data-lab-file]:invalid").wait_for()
     assert page.get_by_role("button", name="冻结这份预览").is_disabled()
-    assert not page.locator('[name=csv]').input_value()
+    assert page.locator('[name=csv]').input_value() == csv
+    page.get_by_role("button", name="撤回文件选择").click()
+    assert page.get_by_role("button", name="冻结这份预览").is_enabled()
+    file.set_input_files({"name": "prices.csv", "mimeType": "text/csv", "buffer": bytes([0xFE])})
+    page.locator('[data-lab-file]:invalid').wait_for()
     page.locator('[name=csv]').fill(csv)
     page.get_by_role("button", name="预览数据覆盖").click()
     assert page.get_by_role("heading", name="核对行情预览").is_visible()

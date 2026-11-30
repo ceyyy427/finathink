@@ -19,7 +19,8 @@ def masthead(page, menu_icon, search_icon):
     tabs = []
     for href, label in VIEWS.items():
         current = ' aria-current="page"' if href == page else ''
-        tabs.append(f'<a href="{href}"{current}>{label}</a>')
+        marker = '<span class="atlas-tab-marker" aria-hidden="true"></span>' if current else ''
+        tabs.append(f'<a href="{href}"{current}>{label}{marker}</a>')
     return f'''<header class="topbar atlas-masthead"><div class="topbar-context"><a href="/" class="atlas-wordmark" aria-label="Finathink 首页"><i aria-hidden="true"></i><span>Finathink</span></a></div>
 <nav class="atlas-tabs" aria-label="研究视图">{''.join(tabs)}</nav>
 <div class="topbar-actions"><span class="atlas-local">本地工作区</span>

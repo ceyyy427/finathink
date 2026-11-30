@@ -1,0 +1,203 @@
+{
+  "schema": "finathink.research-experience-check.v1",
+  "version": "0.4.2",
+  "french_original_files": {
+    "method": "Monthly value-weighted portfolios. W=(small_high+big_high)/2, L=(small_low+big_low)/2, Mom=W-L; percentage points.",
+    "inputs": [
+      {
+        "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/6_Portfolios_ME_Prior_12_2_CSV.zip",
+        "sha256": "e973a50bf2c2f3738132e6efa05533fb7a473c18995aa36899a493904842bfee"
+      },
+      {
+        "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip",
+        "sha256": "27ed60e5b2caa9ea334a261cddfa864a9926f6bf45e9677c95dfd835c5abb315"
+      }
+    ],
+    "months": [
+      "1927-01",
+      "2026-09"
+    ],
+    "monthly_results": {
+      "calculated": 1197,
+      "compared": 1197,
+      "within_rounding": 1197,
+      "largest_gap_pp": 0.01
+    },
+    "windows": [
+      {
+        "month": "2025-01",
+        "winners_pct": 3.245,
+        "losers_pct": 2.225,
+        "mom_pct": 1.02,
+        "reference_pct": 1.01,
+        "difference_pp": 0.01,
+        "check": "取整范围内"
+      },
+      {
+        "month": "2026-09",
+        "winners_pct": 0.31500000000000006,
+        "losers_pct": -6.385,
+        "mom_pct": 6.7,
+        "reference_pct": 6.7,
+        "difference_pp": 0.0,
+        "check": "取整范围内"
+      }
+    ]
+  },
+  "strategy_reference": {
+    "open_source_version": "1.9.78.123",
+    "bars": 75,
+    "source": "synthetic study fixture",
+    "signals": [
+      [
+        "2025-04-24",
+        "上穿"
+      ],
+      [
+        "2025-06-02",
+        "下穿"
+      ]
+    ],
+    "executions": [
+      [
+        "2025-04-25",
+        "纸面建仓",
+        110.0
+      ],
+      [
+        "2025-06-03",
+        "纸面退出",
+        116.55
+      ]
+    ],
+    "checks": "cross direction and date, next execution direction, date and price",
+    "pnl_comparison": "different sizing conventions; not compared",
+    "pypi_url": "https://pypi.org/project/backtrader/1.9.78.123/",
+    "wheel_sha256": "9a07a516b0de9155539a35c56e9404d8711dd7020b3d37b30495e83e1b9d5dfd"
+  },
+  "filings": {
+    "source_urls": [
+      "https://static.cninfo.com.cn/finalpage/2024-04-20/1219703072.PDF#page=148",
+      "https://static.cninfo.com.cn/finalpage/2025-04-19/1223153152.PDF#page=146"
+    ],
+    "subject": "高毅邻山1号远望基金",
+    "year_end_shares": [
+      427000000,
+      385950050
+    ],
+    "delta_shares": -41049950,
+    "disclosed_cash_flows": 0
+  },
+  "local_factor_proposal": {
+    "inputs": "synthetic daily panel; explicit local model invocation",
+    "provider": {
+      "mechanism": "reversal",
+      "window": 3,
+      "provider": "local:qwen",
+      "model": "qwen2.5:0.5b",
+      "response_ref": "97c139d3e3369cf37b0e1d483d5d2fa3338bbb9c8b82778a053ac35df401bd14",
+      "question_ref": "298f314c7ecc86c52c9e201e26cece73798570d0bd6092e7731508d6a077e3a9"
+    },
+    "candidate": "negate(return(close,3))",
+    "data_mode": "SAMPLE"
+  },
+  "browser": {
+    "platform": "Darwin",
+    "architecture": "arm64",
+    "chromium": "149.0.7827.55",
+    "layout": [
+      {
+        "width": 375,
+        "theme": "dark",
+        "navigation_routes": 47,
+        "overflow_pages": 0,
+        "visible_text_contrast_findings": 0
+      },
+      {
+        "width": 1440,
+        "theme": "light",
+        "navigation_routes": 47,
+        "overflow_pages": 0,
+        "visible_text_contrast_findings": 0
+      },
+      {
+        "width": 1440,
+        "theme": "dark",
+        "navigation_routes": 47,
+        "overflow_pages": 0,
+        "visible_text_contrast_findings": 0
+      },
+      {
+        "width": 1920,
+        "theme": "light",
+        "navigation_routes": 47,
+        "overflow_pages": 0,
+        "visible_text_contrast_findings": 0
+      }
+    ],
+    "long_table": {
+      "observations": 2048,
+      "idle_median_ms": 16.7,
+      "idle_p95_ms": 17.6,
+      "active_p95_ms": 17.5,
+      "selection_p95_ms": 0.3,
+      "selections": 48
+    },
+    "capability_catalog_scroll": [
+      {
+        "viewport": [
+          375,
+          812
+        ],
+        "scheme": "dark",
+        "reduced_motion": "no-preference",
+        "cards": 32,
+        "frames": 72,
+        "scrolled_px": 5012,
+        "max_scroll_px": 5012,
+        "median_ms": 16.7,
+        "p95_ms": 17.7,
+        "max_ms": 17.7,
+        "layout_shift": 0,
+        "long_tasks": 0,
+        "horizontal_overflow": false
+      },
+      {
+        "viewport": [
+          1440,
+          900
+        ],
+        "scheme": "light",
+        "reduced_motion": "no-preference",
+        "cards": 32,
+        "frames": 72,
+        "scrolled_px": 3777,
+        "max_scroll_px": 3777,
+        "median_ms": 16.7,
+        "p95_ms": 17.7,
+        "max_ms": 17.7,
+        "layout_shift": 0,
+        "long_tasks": 0,
+        "horizontal_overflow": false
+      },
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "scheme": "dark",
+        "reduced_motion": "reduce",
+        "cards": 32,
+        "frames": 72,
+        "scrolled_px": 3623,
+        "max_scroll_px": 3623,
+        "median_ms": 16.7,
+        "p95_ms": 17.6,
+        "max_ms": 17.7,
+        "layout_shift": 0,
+        "long_tasks": 0,
+        "horizontal_overflow": false
+      }
+    ]
+  }
+}

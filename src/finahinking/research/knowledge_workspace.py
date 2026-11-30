@@ -18,7 +18,7 @@ CSS = '''
 .knowledge-hero h1{margin:8px 0}.knowledge-metrics{display:flex;gap:24px;flex-wrap:wrap;font-size:.9rem;color:var(--text-secondary)}
 .knowledge-filter{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;align-items:end}.knowledge-filter .knowledge-query{grid-column:1/-1}
 .knowledge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
-.knowledge-tile{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:22px;min-width:0;transition:box-shadow .18s,border-color .18s}
+.knowledge-tile{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:22px;min-width:0;transition:border-color var(--motion-feedback) ease-out}
 .knowledge-tile:hover{border-color:var(--focus);box-shadow:var(--shadow-sm)}.knowledge-tile h2,.knowledge-tile h3{margin:8px 0 10px;font-size:1.1rem}
 .knowledge-tile p{margin:8px 0}.knowledge-tag{font-size:.78rem;color:var(--information);font-weight:650}.knowledge-alias{font-size:.8rem;color:var(--text-muted);overflow-wrap:anywhere}
 .knowledge-domain-nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.knowledge-domain-nav a{padding:7px 12px;border:1px solid var(--border);border-radius:20px;text-decoration:none;min-height:40px}

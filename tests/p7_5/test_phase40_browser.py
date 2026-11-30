@@ -125,7 +125,11 @@ def test_file_intake_comparison_replay_and_offline_download(http_app, observed_p
     document["source_declaration"] += "，采用原始收盘价"
     amended = json.dumps(document, ensure_ascii=False, indent=2)
     native.fill(amended)
-    _expect_input_error(page, diagnostics, base, button="冻结这份预览", status=409, document=amended)
+    assert freeze.is_disabled() and native.input_value() == amended
+    stale = page.request.post(base + "/api/research/data-intake/freeze", headers={"Origin": base},
+                              data={"_csrf": page.locator('[name="_csrf"]').input_value(),
+                                    "document": document, "preview_ref": first_preview})
+    assert stale.status == 409 and "重新预览" in stale.json()["error"]
     assert page.request.get(base + "/api/research/snapshots").json()["snapshots"] == []
     preview.press("Enter")
     ref = page.locator("input[name=preview_ref]").input_value()
@@ -136,7 +140,7 @@ def test_file_intake_comparison_replay_and_offline_download(http_app, observed_p
     _fits(page, width)
     page.screenshot(path=str(artifacts / "frozen-input-375.png"))
 
-    page.get_by_role("link", name="查看这份行情能做的研究").press("Enter")
+    page.get_by_role("link", name="选择研究问题").press("Enter")
     assert parse_qs(urlsplit(page.url).query)["snapshot_ref"] == [ref]
     assert page.get_by_text("2 个可见标的、4 个观测日、8 条可见记录", exact=False).is_visible()
     _filter(page, "ETF", "factor")

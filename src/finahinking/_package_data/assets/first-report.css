@@ -20,7 +20,7 @@
 .first-guide button:hover {background:#e5ece2}
 .first-guide :is(button,a).first-primary {background:var(--pine);color:#fff;border-color:var(--pine)}
 .first-guide :is(button,a).first-primary:hover {background:#103e34}
-.first-guide button:disabled {color:#647064;border-color:#b6bcad;background:#e9ece3;cursor:default}
+.first-guide button:disabled {color:#596659;border-color:#b6bcad;background:#e9ece3;cursor:default}
 .first-guide :is(a,button,input,select,summary,[tabindex="-1"]):focus-visible {outline:3px solid #a34429;outline-offset:3px}
 .first-input-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .first-guide .first-details {margin:12px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--hair);border-radius:0}

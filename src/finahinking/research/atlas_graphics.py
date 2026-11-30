@@ -34,6 +34,7 @@ def process_landscape():
         width = "1.7" if index == highlighted else ".72"
         lines.append(f'<path d="{path}" fill="{PAPER}" stroke="{color}" stroke-width="{width}"/>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 348" aria-hidden="true">'
+            + '<style>@media(prefers-color-scheme:dark){path{fill:#17201b;stroke:#95b5a2}path[stroke-width="1.7"]{stroke:#f0a888}}</style>'
             + ''.join(lines) + '</svg>').encode()
 
 

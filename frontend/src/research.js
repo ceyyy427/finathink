@@ -1,3 +1,4 @@
+import { chartAppearance, chartTiming, followDisplayPreferences } from './chart-appearance.js';
 import { mountQuantPool, mountQuantWorkspace } from './quant-workspace.js';
 import { mountFirstReport } from './first-report.js';
 import { mountStrategyValidation } from './strategy-validation.js';
@@ -444,7 +445,7 @@ function announcePoint(root, point, eventLabels) {
   if (status) status.textContent = `Point-in-time values and evidence are available for ${point.time}.`;
 }
 
-function pointTable(root, payload, selectedId = null) {
+function pointTable(root, payload) {
   const existing = root.querySelector('[data-research-point-table]');
   if (existing) existing.remove();
   const target = root.querySelector('[data-research-table-anchor]') || root;
@@ -452,10 +453,10 @@ function pointTable(root, payload, selectedId = null) {
   wrapper.dataset.researchPointTable = 'true';
   wrapper.className = 'table-wrap';
   const table = document.createElement('table');
-  table.setAttribute('aria-label', 'Research observations');
+  table.setAttribute('aria-label', '逐期观察数据');
   const head = document.createElement('thead');
   const headerRow = document.createElement('tr');
-  ['Time', 'Close', 'Volume', 'Features', 'Events'].forEach((label) => {
+  ['时间', '收盘价', '成交量', '特征', '事件'].forEach((label) => {
     const cell = document.createElement('th');
     cell.textContent = label;
     headerRow.appendChild(cell);
@@ -464,8 +465,20 @@ function pointTable(root, payload, selectedId = null) {
   table.appendChild(head);
   const body = document.createElement('tbody');
   const eventLabels = Object.fromEntries(payload.events.map((event) => [event.id, event.label ?? event.title ?? event.id]));
+  const entries = new Map();
+  let activeRow;
+  function selectPointRow(pointId) {
+    const entry = entries.get(pointId);
+    if (!entry || entry.row === activeRow) return;
+    if (activeRow) activeRow.removeAttribute('aria-current');
+    activeRow = entry.row;
+    activeRow.setAttribute('aria-current', 'true');
+    announcePoint(root, entry.point, eventLabels);
+    root.dispatchEvent(new CustomEvent('finathink:point-selected', { bubbles: true, detail: { pointId } }));
+  }
   payload.points.forEach((point) => {
     const row = document.createElement('tr');
+    entries.set(point.id, { point, row });
     row.dataset.pointId = point.id;
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
@@ -481,27 +494,19 @@ function pointTable(root, payload, selectedId = null) {
       cell.textContent = String(value);
       row.appendChild(cell);
     });
-    row.addEventListener('click', () => selectAndAnnounce(root, payload, point.id));
-    row.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectAndAnnounce(root, payload, point.id); }
-    });
-    if (point.id === selectedId) row.setAttribute('aria-current', 'true');
     body.appendChild(row);
+  });
+  body.addEventListener('click', event => selectPointRow(event.target.closest('[data-point-id]')?.dataset.pointId));
+  body.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    selectPointRow(event.target.closest('[data-point-id]')?.dataset.pointId);
   });
   table.appendChild(body);
   wrapper.appendChild(table);
   target.appendChild(wrapper);
-}
-
-function selectAndAnnounce(root, payload, pointId) {
-  const point = selectPoint(payload.points, pointId);
-  if (!point) return;
-  root.querySelectorAll('[data-point-id][aria-current="true"]').forEach((row) => row.removeAttribute('aria-current'));
-  const row = [...root.querySelectorAll('[data-point-id]')].find((candidate) => candidate.dataset.pointId === pointId);
-  if (row) row.setAttribute('aria-current', 'true');
-  const eventLabels = Object.fromEntries(payload.events.map((event) => [event.id, event.label ?? event.title ?? event.id]));
-  announcePoint(root, point, eventLabels);
-  root.dispatchEvent(new CustomEvent('finathink:point-selected', { bubbles: true, detail: { pointId } }));
+  if (payload.points[0]) selectPointRow(payload.points[0].id);
+  return selectPointRow;
 }
 
 function renderSweep(root, sweep) {
@@ -510,21 +515,32 @@ function renderSweep(root, sweep) {
   if (!target) return;
   const chart = echarts.init(target, null, { renderer: 'canvas' });
   const rows = sweep.experiments.map((item) => {
-    const score = Number(item.oos?.score ?? item.metrics?.oos ?? item.metrics?.score ?? 0);
-    return [String(item.parameters?.window ?? item.experiment_id ?? item.index), Number.isFinite(score) ? score : 0];
+    const value = item.oos?.score ?? item.metrics?.oos ?? item.metrics?.score;
+    const numeric = typeof value === 'string' && value.trim() ? Number(value) : value;
+    return [String(item.parameters?.window ?? item.experiment_id ?? item.index), Number.isFinite(numeric) ? numeric : null];
   });
+  function appearance() {
+    const palette = chartAppearance(target);
+    return {
+      ...chartTiming(palette), textStyle: { color: palette.axis },
+      tooltip: { trigger: 'axis', transitionDuration: 0, backgroundColor: palette.surface, textStyle: { color: palette.ink } },
+      yAxis: { splitLine: { lineStyle: { color: palette.line } } },
+      series: [{ itemStyle: { color: palette.accent }, lineStyle: { color: palette.accent } }],
+    };
+  }
+  const initial = appearance();
   chart.setOption({
-    animation: !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-    grid: { left: 48, right: 16, top: 20, bottom: 32 },
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: rows.map((item) => item[0]), name: 'Parameter' },
-    yAxis: { type: 'value', name: 'OOS metric' },
-    series: [{ type: 'line', data: rows.map((item) => item[1]), smooth: false, lineStyle: { color: '#0b6670' }, itemStyle: { color: '#0b6670' } }],
+    ...initial, grid: { left: 48, right: 16, top: 20, bottom: 32 },
+    xAxis: { type: 'category', data: rows.map(item => item[0]), name: '参数' },
+    yAxis: { ...initial.yAxis, type: 'value', name: '样本外指标' },
+    series: [{ ...initial.series[0], type: 'line', data: rows.map(item => item[1]), smooth: false }],
   });
+  const stopPreferences = followDisplayPreferences(target, () => chart.setOption(appearance()));
   const onResize = () => chart.resize();
   window.addEventListener('resize', onResize, { passive: true });
   return () => {
     window.removeEventListener('resize', onResize);
+    stopPreferences();
     chart.dispose();
   };
 }
@@ -546,10 +562,22 @@ export function mountResearch(root, { payload, payloadUrl } = {}) {
     if (loading) loading.hidden = true;
     const workbenchRoot = root.querySelector('[data-finathink-workbench]');
     if (workbenchRoot && normalized.workbench) renderWorkbench(workbenchRoot, normalized.workbench);
+    const selectObservation = pointTable(root, normalized);
     const chartContainer = root.querySelector('[data-research-chart]');
     if (chartContainer && normalized.points.length) {
-      const chart = createChart(chartContainer, { autoSize: true, layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#40545d' }, grid: { vertLines: { color: '#e3e9e8' }, horzLines: { color: '#e3e9e8' } }, rightPriceScale: { borderColor: '#b5c4c4' }, timeScale: { borderColor: '#b5c4c4', rightOffset: 3 } });
-      const candles = chart.addSeries(CandlestickSeries, { upColor: '#2f6b57', downColor: '#a5413e', borderVisible: false, wickUpColor: '#2f6b57', wickDownColor: '#a5413e' });
+      const chartOptions = palette => ({
+        layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: palette.axis },
+        grid: { vertLines: { color: palette.line }, horzLines: { color: palette.line } },
+        rightPriceScale: { borderColor: palette.line }, timeScale: { borderColor: palette.line, rightOffset: 3 },
+      });
+      const candleColors = palette => ({ upColor: palette.up, downColor: palette.down, wickUpColor: palette.up, wickDownColor: palette.down });
+      const palette = chartAppearance(chartContainer);
+      const chart = createChart(chartContainer, { autoSize: true, ...chartOptions(palette) });
+      const candles = chart.addSeries(CandlestickSeries, { ...candleColors(palette), borderVisible: false });
+      const stopPreferences = followDisplayPreferences(chartContainer, () => {
+        const next = chartAppearance(chartContainer);
+        chart.applyOptions(chartOptions(next)); candles.applyOptions(candleColors(next));
+      });
       candles.setData(normalized.points.map((point) => ({ time: Math.floor(Date.parse(point.time) / 1000), open: point.open, high: point.high, low: point.low, close: point.close })));
       const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: '' });
       volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -562,21 +590,13 @@ export function mountResearch(root, { payload, payloadUrl } = {}) {
       }
       const markers = normalized.points.flatMap((point) => (point.events ?? []).map((event) => ({ time: Math.floor(Date.parse(point.time) / 1000), position: 'aboveBar', color: '#8a5a17', shape: 'arrowDown', text: event })));
       if (markers.length) createSeriesMarkers(candles, markers);
-      chart.subscribeCrosshairMove((param) => {
-        const timestamp = param.time;
-        const point = normalized.points.find((candidate) => Math.floor(Date.parse(candidate.time) / 1000) === timestamp);
-        if (point) selectAndAnnounce(root, normalized, point.id);
-      });
-      chart.subscribeClick((param) => {
-        const timestamp = param.time;
-        const point = normalized.points.find((candidate) => Math.floor(Date.parse(candidate.time) / 1000) === timestamp);
-        if (point) selectAndAnnounce(root, normalized, point.id);
-      });
+      const pointIdsByTime = new Map(normalized.points.map(point => [Math.floor(Date.parse(point.time) / 1000), point.id]));
+      const inspectTime = ({ time }) => selectObservation(pointIdsByTime.get(time));
+      chart.subscribeCrosshairMove(inspectTime);
+      chart.subscribeClick(inspectTime);
       root._finathinkChart = chart;
-      root._finathinkCleanup = () => chart.remove();
+      root._finathinkCleanup = () => { stopPreferences(); chart.remove(); };
     }
-    pointTable(root, normalized, normalized.points[0]?.id ?? null);
-    if (normalized.points[0]) selectAndAnnounce(root, normalized, normalized.points[0].id);
     const sweepCleanup = renderSweep(root, normalized.sweep);
     const priorCleanup = root._finathinkCleanup;
     root._finathinkCleanup = () => {

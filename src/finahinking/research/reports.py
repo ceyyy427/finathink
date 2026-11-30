@@ -263,6 +263,10 @@ def render_workbench_report_html(payload: Mapping[str, Any], explanation: Mappin
     .traces {{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }} .trace {{ padding:18px; border:1px solid var(--rule); background:var(--surface); }} .trace dl {{ margin:0; }} .trace dt {{ margin-top:10px; color:var(--teal); font-size:.73rem; font-weight:700; }} .trace dd {{ margin:1px 0 0; color:var(--muted); }} .trace .formula {{ color:var(--ink); font-family:Georgia,serif; font-size:1.04rem; }} code {{ overflow-wrap:anywhere; color:var(--violet); }}
     .limitations {{ columns:2; margin:0; padding-left:20px; color:var(--muted); }} .footer {{ display:flex; justify-content:space-between; gap:18px; padding-top:20px; color:var(--muted); font-size:.78rem; }}
     @media (max-width:850px) {{ .hero,.two-col {{ grid-template-columns:1fr; gap:24px; }} .metrics {{ grid-template-columns:repeat(2,1fr); }} .metric:nth-child(2n) {{ border-right:0; }} .metric {{ border-bottom:1px solid var(--rule); }} .chain {{ grid-template-columns:repeat(2,1fr); }} .chain div:nth-child(2n) {{ border-right:0; }} .traces {{ grid-template-columns:1fr; }} .limitations {{ columns:1; }} .masthead {{ display:block; }} .mast-meta {{ margin-top:8px; text-align:left; }} }}
+    @media screen and (prefers-color-scheme:dark) {{
+      :root {{color-scheme:dark;--ink:#e9eee5;--muted:#bdcbbf;--paper:#17201b;--surface:#202c25;--rule:#52665a;--teal:#a3d9bc;--ember:#efac8b;--sage:#a1d4a9;--violet:#cfbcea}}
+      .note {{background:var(--surface)}}
+    }}
     @media (prefers-reduced-motion:reduce) {{ * {{ scroll-behavior:auto !important; }} }}
     @media print {{ body {{ background:#fff; }} .page {{ padding:0; }} .section {{ break-inside:avoid; }} }}
   </style>

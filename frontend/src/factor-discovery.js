@@ -54,6 +54,7 @@ export function mountFactorDiscovery(form) {
   const status = form.querySelector('[data-factor-discovery-status]');
   const result = form.querySelector('[data-factor-discovery-plan]');
   const market = form.querySelector('[data-discovery-market]');
+  const savedPanel = form.querySelector('[data-panel-picker]');
   let revision = 0;
   let reviewed;
 
@@ -72,6 +73,7 @@ export function mountFactorDiscovery(form) {
     reviewed = null;
     submitButton.disabled = true;
     market.hidden = elements.mode.value !== 'saved';
+    if (savedPanel) savedPanel.hidden = market.hidden;
     result.replaceChildren();
     status.textContent = '输入已改变，请重新预览。';
   }
@@ -80,6 +82,7 @@ export function mountFactorDiscovery(form) {
     body: JSON.stringify({ ...values, _csrf: elements.csrf.value }),
   });
   market.hidden = elements.mode.value !== 'saved';
+  if (savedPanel) savedPanel.hidden = market.hidden;
   previewButton.disabled = false;
   form.addEventListener('input', invalidate);
   form.addEventListener('change', invalidate);

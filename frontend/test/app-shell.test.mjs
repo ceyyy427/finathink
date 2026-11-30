@@ -13,6 +13,7 @@ test('entry search cannot turn a page entry into an external or executable URL',
   const entries = [
     { href: 'https://untrusted.invalid', label: '研究' },
     { href: '//untrusted.invalid', label: '研究' },
+    { href: '//localhost', label: '研究' },
     { href: 'javascript:alert(1)', label: '研究' },
     { href: '/\\untrusted.invalid', label: '研究' },
     { href: '/research/jobs', label: '研究任务' },

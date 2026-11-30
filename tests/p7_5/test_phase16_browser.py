@@ -63,10 +63,10 @@ def test_arrival_and_search_feedback_do_not_delay_input_or_replay(http_app, obse
     opener.click()
     dialog = page.get_by_role("dialog", name="搜索功能入口")
     feedback = dialog.evaluate("""el => ({
-        name: getComputedStyle(el).animationName,
-        duration: parseFloat(getComputedStyle(el).animationDuration)
+        properties: getComputedStyle(el).transitionProperty,
+        duration: parseFloat(getComputedStyle(el).transitionDuration)
     })""")
-    assert feedback["name"] != "none"
+    assert "opacity" in feedback["properties"] and "transform" in feedback["properties"]
     assert 0 < feedback["duration"] <= .3
     page.locator("[data-shell-search-input]").fill("研究")
     assert "找到" in page.locator("[data-shell-search-status]").inner_text()

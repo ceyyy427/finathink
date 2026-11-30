@@ -21,8 +21,8 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.3.0"
-PREVIOUS_SHA256 = "8a0451d05694600d48457864916ab512d8fe98d667ea93089507c4ff4ea45e88"
+PREVIOUS_VERSION = "0.4.1"
+PREVIOUS_SHA256 = "99efc7b5a486f8f0c2728c01243d8a00990dbfb817a95aa5f384705f215cf46d"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
 
@@ -304,8 +304,40 @@ def reopen_case(client, package):
     return hashes
 
 
+def exercise_research_methods(client):
+    methods = client.json("/api/research/method-check")
+    require(methods["status"] == "VERIFIED" and methods["workflow"] == "github-maintainer",
+            "Installed method dependencies failed integrity verification")
+    results = {}
+    references = {}
+    for lesson in ("momentum", "sma", "event", "holdings", "investor"):
+        study = client.json("/api/research/practice", {"lesson": lesson, "source": "sample"})
+        reopened = client.json("/api/research/practice?ref=" + study["practice_ref"])
+        require(reopened == study and study["source"] == "sample", "Saved exercise changed on reopen")
+        results[lesson] = study["result"]["metrics"]
+        references[lesson] = study["practice_ref"]
+    filing = client.json("/api/research/practice", {"lesson": "holdings", "source": "public"})
+    rows = filing["result"]["rows"]
+    interview = client.json("/api/research/practice", {"lesson": "investor", "person": "fengliu", "source": "public"})
+    public_example = {"balances": [row["quantity"] for row in rows], "change_shares": rows[-1]["delta_shares"],
+                      "reports_with_flows": filing["result"]["metrics"]["reported_flows"],
+                      "interview_attribution": interview["result"]["rows"][0]["grade"]}
+    pitch = client.json("/api/research/pitch", {"practice_ref": study["practice_ref"], "user_instrument": "EQ-A"})
+    observed = client.json("/api/research/pitch/observe", {"pitch_ref": pitch["pitch_ref"]})
+    loaded = client.json("/api/research/pitch?ref=" + pitch["pitch_ref"])
+    require(loaded == pitch and pitch["observation"] == observed, "Reopened pitch or observation changed")
+    require(pitch["practice"]["practice_ref"] == study["practice_ref"] and pitch["paper_only"],
+            "Research exercise did not reach the paper decision")
+    summary = {"methods_ref": methods["manifest_ref"], "files_checked": len(methods["files"]),
+            "lessons": results, "public_facts": public_example, "clock": pitch["clock"], "validation": pitch["validation"]["status"],
+            "pools": {pool["origin"]: [r["instrument"] for r in pool["members"]] for pool in pitch["pools"]},
+            "horizons": observed["horizons"], "pending": sum(r["status"] == "not_matured" for r in observed["rows"]),
+            "observed": sum(r["status"] == "observed" for r in observed["rows"])}
+    return summary, references, pitch
+
+
 def check(wheel, previous, work):
-    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, "Prior wheel differs from the published v0.3.0 asset")
+    require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
     env = work / "fresh-environment"
     old_env = work / "upgrade-environment"
@@ -354,6 +386,7 @@ def check(wheel, previous, work):
         require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on upgrade")
         labs = exercise_labs(app)
         package, case = research_case(app, labs)
+        methods, lesson_refs, saved_pitch = exercise_research_methods(app)
     with local_app(python, work / "independent-case" / "app.sqlite3") as app:
         case["results"] = reopen_case(app, package)
     current = work / "after-upgrade.zip"
@@ -373,6 +406,14 @@ def check(wheel, previous, work):
                 check_history(app, after_upgrade, connection)
                 after_restore = produce(app, "first-after-restore")
                 labs["restored_results"] = verify_lab_restore(app, labs)
+                for lesson, reference in lesson_refs.items():
+                    practice = app.json("/api/research/practice?ref=" + reference)
+                    require(practice["result"]["metrics"] == methods["lessons"][lesson]
+                            and practice["practice_ref"] == reference, "Restored exercise evidence changed")
+                require(app.json("/api/research/pitch?ref=" + saved_pitch["pitch_ref"]) == saved_pitch,
+                        "Restored pitch, membership or latest observation changed")
+                methods["restored_lessons"] = sorted(lesson_refs)
+                methods["restored_pitch"] = True
     require(workspace_hashes(old_db.parent) == original, "Original workspace changed during upgrade or restore")
     benchmark = json.loads(run([python, "-I", ROOT / "scripts/benchmark_quant_knowledge.py", "--max-p95-ms", "750"], work))
     return {"schema": "finathink.install-acceptance.v1", "evidence_kind": "automated_public_synthetic",
@@ -382,7 +423,8 @@ def check(wheel, previous, work):
             "upgrade": {"original_unchanged": True, "prior_report_sha256": old["report_sha256"],
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
-            "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case, "search_benchmark": benchmark}
+            "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case,
+            "research_methods": methods, "search_benchmark": benchmark}
 
 
 def main():

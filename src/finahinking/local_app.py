@@ -1253,18 +1253,18 @@ class LocalApplication:
         sections = []
         for label, section_id, links in groups:
             items = "".join(nav_item(href) for href in links)
-            if section_id == "nav-learn":
+            if section_id != "nav-workspace":
                 expanded = ' open' if page in links else ''
-                sections.append(f'<details class="nav-section nav-more" aria-label="{label}"{expanded}><summary>更多研究工具</summary><ul class="nav-list">{items}</ul></details>')
+                heading = "更多研究工具" if section_id == "nav-learn" else label
+                sections.append(f'<details class="nav-section nav-more" aria-label="{label}"{expanded}><summary>{heading}</summary><ul class="nav-list">{items}</ul></details>')
             else:
                 sections.append(f'<section class="nav-section" aria-label="{label}" aria-labelledby="{section_id}"><h2 class="nav-section-title" id="{section_id}">{label}</h2><ul class="nav-list">{items}</ul></section>')
         return (
             f'<button type="button" class="shell-icon-button shell-close" data-shell-close aria-label="关闭导航" hidden>{nav_icon("close")}</button>'
             '<a class="brand" href="/" aria-label="Finathink home">'
             '<span class="brand-mark" aria-hidden="true">F</span><span><span class="brand-name">Finathink<small>.</small></span><span class="brand-caption">RESEARCH WITH EVIDENCE</span></span></a>'
-            '<div class="space-switch"><span class="space-symbol" aria-hidden="true">F</span><strong>个人研究空间<small>Local workspace</small></strong></div>'
+            '<h2 class="shell-directory-heading">工具目录</h2>'
             + "".join(sections)
-            + '<p class="sidebar-note"><strong>本地优先 · 证据可追溯</strong>研究 → 验证 → 解释 → 学习</p>'
         )
 
     @staticmethod
@@ -1274,7 +1274,7 @@ class LocalApplication:
             for label, value in items.items()
         )
         badge = LocalApplication._status(status) if status else ""
-        return f'<aside class="inspector" id="inspector" aria-label="Inspector"><div class="inspector-inner"><p class="eyebrow">Inspector</p><h2>{html.escape(title)}</h2>{badge}<dl>{rows}</dl></div></aside>'
+        return f'<aside class="inspector" id="inspector" aria-label="研究信息"><div class="inspector-inner"><h2>{html.escape(title)}</h2>{badge}<dl>{rows}</dl></div></aside>'
 
     def render_shell(
         self,
@@ -1291,14 +1291,10 @@ class LocalApplication:
 
         clean_page = "/knowledge" if page.startswith("/knowledge/") else page
         inspector_html = inspector or self._inspector(
-            "Research context",
-            {
-                "Mode": "SAMPLE / OFFLINE" if self.config.offline else "NETWORK ENABLED",
-                "Boundary": "No real-money execution",
-                "Next": "Open an evidence or learning path",
-            },
+            "本次研究",
+            {"工作区": "离线模式" if self.config.offline else "已启用网络", "记录": "纸面研究"},
         )
-        style_tags = "".join(f'<link rel="stylesheet" href="{html.escape(path)}">' for path in ("/assets/research-atlas.css", *styles))
+        style_tags = "".join(f'<link rel="stylesheet" href="{html.escape(path)}">' for path in ("/assets/research-atlas.css", *styles, "/assets/workspace-states.css"))
         script_tags = "".join(f'<script src="{html.escape(path)}" defer></script>' for path in dict.fromkeys(("/assets/finathink-research.js", *scripts)))
         from .research.asset_workspace_page import ASSET_WORKSPACE_CSS
         from .research.factor_detail_page import FACTOR_DETAIL_CSS
@@ -1322,7 +1318,9 @@ class LocalApplication:
             '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{html.escape(title)} · Finathink</title>"
-            '<meta name="theme-color" content="#f5f1e9">'
+            '<meta name="color-scheme" content="light dark">'
+            '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17201b">'
+            '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f1e9">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\'; style-src \'self\' \'unsafe-inline\'; script-src \'self\'; connect-src \'self\'; form-action \'self\'">'
             f"<style>{_APP_CSS}{BLUE_WHITE_CSS}{_RESEARCH_JOBS_CSS if page == '/research/jobs' else ''}{_FACTOR_STUDY_CSS if page == '/research/experiments' else ''}{LEARNING_CSS if page in {'/research/learning', '/research/maintenance'} else ''}{ASSET_WORKSPACE_CSS if page.startswith('/library/') or page == '/research/experiments' else ''}{FACTOR_DETAIL_CSS if page == '/research/experiments' else ''}{DIAGNOSTIC_CSS if page == '/diagnostics' else ''}</style>{style_tags}{script_tags}</head><body>"
             '<a class="skip-link" href="#main">跳到主要内容</a>'
@@ -2975,7 +2973,11 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
-        if status == 303 and isinstance(payload, str) and re.fullmatch(r"/research/strategy-validation\?(?:study|source_job)=[A-Za-z0-9_-]+", payload):
+        redirects = (r"/research/strategy-validation\?(?:study|source_job)=[A-Za-z0-9_-]+",
+                     r"/research/data-intake\?ref=[a-f0-9]{64}",
+                     r"/research/practice\?ref=[a-f0-9]{64}#practice-result",
+                     r"/research/pitch\?ref=[a-f0-9]{64}#pitch-results")
+        if status == 303 and isinstance(payload, str) and any(re.fullmatch(pattern, payload) for pattern in redirects):
             self.send_header("Location", payload)
         if content_type == "application/vnd.finathink.case+json":
             self.send_header("Content-Disposition", 'attachment; filename="finathink-research-case.json"')
@@ -3030,6 +3032,9 @@ class _Handler(BaseHTTPRequestHandler):
             return
         body_limit = 1_000_000
         request_path = urlsplit(self.path).path.rstrip("/")
+        if request_path in {"/research/practice", "/api/research/practice"}:
+            # Two French Library files, each up to 650 kB, plus native form encoding.
+            body_limit = 3 * (2 * 650_000) + 65536
         if request_path in {"/research/casebook", "/api/research/casebook/verify", "/api/research/casebook/restore"}:
             from .research.casebook import MAX_PACKAGE_BYTES
 

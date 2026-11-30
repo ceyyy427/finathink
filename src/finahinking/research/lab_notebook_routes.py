@@ -5,6 +5,8 @@ import sqlite3
 from html import escape
 from urllib.parse import urlencode
 
+from finahinking.workbench_ui import report_css
+
 from .lab_notebook import KINDS, compare, get_experiment, recent_experiments, replay
 
 BASE = "/research/notebook"
@@ -70,10 +72,13 @@ def _detail(item):
 <details class="lab-card"><summary>展开全部输入、数值、依据和方法版本</summary><pre>{escape(raw)}</pre></details></section>'''
 
 
-def _offline(item):
+def _offline(item, reading_view=False):
+    # The original export URL participates in archived byte-for-byte verification.
     style = """body{font:16px/1.65 system-ui,sans-serif;color:#1a3329;background:#faf8f2;max-width:55rem;margin:auto;padding:clamp(1rem,5vw,4rem)}
 h1,h2{font-family:Georgia,serif}h1{border-bottom:2px solid #294d3d;padding-bottom:.4em}table{border-collapse:collapse;width:100%}th,td{padding:.5em;text-align:left;border-bottom:1px solid #c4cec6}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86em}code,dd{overflow-wrap:anywhere}dd{margin:0}dt,summary{font-weight:650}details{margin-top:1em}"""
+    if reading_view:
+        style = report_css()
     return (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
             f'<title>{KINDS[item["kind"]]} · 研究档案 · Finathink</title><style>{style}</style></head><body>'
@@ -146,7 +151,7 @@ def _page(app, query, *, recalc=None, error=""):
         options = "".join(f'<option value="{r["experiment_ref"]}">{KINDS[r["kind"]]} · {r["experiment_ref"][:12]}</option>'
                           for r in records if r["experiment_ref"] != selected)
         detail += f'''<div class="lab-actions"><form action="{BASE}" method="post"><input type="hidden" name="_csrf" value="{escape(app.csrf_token)}"><input type="hidden" name="ref" value="{selected}"><button>用冻结输入复算</button></form>
-<a download="finathink-{selected[:12]}.html" href="{BASE}/export?ref={selected}">下载离线 HTML</a>
+<a download="finathink-{selected[:12]}.html" href="{BASE}/export?ref={selected}&amp;view=reading">下载离线 HTML</a>
 <a href="/research/model-access?{model_query}">解释这份行情</a>{next_steps}</div>
 <form action="{BASE}" method="get" class="lab-form lab-filter"><input type="hidden" name="ref" value="{selected}">
 <label>第二份档案的完整指纹<input name="compare" list="lab-other" required value="{escape(right)}" pattern="[a-f0-9]{{64}}" maxlength="64"></label>
@@ -167,7 +172,10 @@ def route(app, method, path, query, body):
     api = path.startswith("/api/")
     try:
         if method == "GET" and path == BASE + "/export":
-            return 200, HTML, _offline(get_experiment(app, _query(query, "ref")))
+            view = _query(query, "view")
+            if set(query) - {"ref", "view"} or view not in ("", "reading"):
+                raise ValueError("导出版式无效。")
+            return 200, HTML, _offline(get_experiment(app, _query(query, "ref")), reading_view=view == "reading")
         if method == "GET" and path in {BASE, API}:
             if set(query) - {"ref", "compare", "page"}:
                 raise ValueError("查询字段无效。")

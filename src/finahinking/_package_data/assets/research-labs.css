@@ -26,7 +26,6 @@
 .lab-page th{color:#2e503f}.lab-page caption{text-align:start;font-weight:650;margin:.4rem 0}
 .lab-page table input:not([type=checkbox]):not([type=radio]){min-width:4rem}.lab-page form{max-width:100%}
 @media(max-width:700px){.lab-domain{grid-template-columns:minmax(0,1fr)}.lab-domain h2{margin-bottom:.6rem}.lab-capability dl{grid-template-columns:1fr}.lab-filter{align-items:stretch}.lab-filter label{flex-basis:100%}.lab-page{padding:.85rem}.lab-page .lab-table{font-size:.87rem}.lab-page table{table-layout:auto}.lab-page td,.lab-page th{padding:.42rem .28rem}}
-@media(prefers-reduced-motion:no-preference){.lab-intro{animation:lab-appear .22s ease-out}@keyframes lab-appear{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}}
 
 .portfolio-facts{margin:1rem 0}
 .portfolio-facts dd{font:600 clamp(1.15rem,2.4vw,1.65rem)/1.35 "Research Serif",Georgia,serif;font-variant-numeric:tabular-nums}
@@ -50,3 +49,6 @@
 }
 .lab-grid legend { padding-inline: .3rem; font-weight: 650; }
 .lab-form .lab-grid label { margin: 0; align-content: start; }
+
+.lab-page .practice-table { min-width: 42rem; }
+.lab-page .practice-number { white-space: nowrap; }
