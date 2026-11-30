@@ -32,10 +32,10 @@ def discovery_form(csrf):
 {saved_panel_select("discovery-panel-ref", "多候选研究面板")}
 <label data-discovery-market hidden>市场标签<input name="market" maxlength="32" placeholder="例如 CN_A 或 SYNTHETIC" autocomplete="off"></label>
 <div class="action-row"><button type="submit" disabled data-factor-preview>预览候选和反证</button>
-<button type="button" disabled data-factor-submit>登记并开始验证</button></div>
+<button type="button" hidden disabled data-factor-submit>登记并开始验证</button></div>
 <p role="status" data-factor-discovery-status>预览时可以核对候选公式、来源、评分方向与费用。</p>
 <div data-factor-discovery-plan></div>
-<noscript><p>启用 JavaScript 后可预览和提交候选研究。</p></noscript>
+<noscript><p><a href="/research/pitch">使用原生表单研究因子并核对留出窗口</a></p></noscript>
 </form></section>'''
 
 

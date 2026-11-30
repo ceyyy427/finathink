@@ -18,11 +18,11 @@ def test_question_to_scoped_review_and_offline_report(http_app, observed_page):
     preview = page.get_by_role("button", name="预览候选和反证")
     submit = page.get_by_role("button", name="登记并开始验证")
     plan = page.locator("[data-factor-discovery-plan]")
-    expect(submit).to_be_disabled()
+    expect(submit).to_be_hidden()
     question.fill("动量因子和均值回归因子")
     question.press("Enter")
     expect(plan.get_by_role("heading", name="可试用的研究问题")).to_be_visible()
-    expect(submit).to_be_disabled()
+    expect(submit).to_be_hidden()
     question.fill("请研究区间动量")
     preview.click()
     expect(submit).to_be_enabled()
@@ -32,7 +32,7 @@ def test_question_to_scoped_review_and_offline_report(http_app, observed_page):
     expect(plan.get_by_text("等价公式已合并", exact=False)).to_be_visible()
     assert app.research_service.list_jobs()["total"] == 0
     question.fill("动量因子")
-    expect(submit).to_be_disabled()
+    expect(submit).to_be_hidden()
     preview.click()
     expect(submit).to_be_enabled()
     for width, height in [(1440, 900), (1920, 1080), (375, 812)]:

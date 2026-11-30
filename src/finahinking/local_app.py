@@ -152,7 +152,7 @@ small, .meta { color: var(--text-muted); font-size: .86rem; }
 code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 code { overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: #f1f5f4; }
-.skip-link { position: absolute; left: -10000px; top: var(--space-3); z-index: 20; padding: var(--space-2) var(--space-3); background: var(--text-primary); color: #fff; }
+.skip-link { position: absolute; left: -10000px; top: var(--space-3); z-index: 20; padding: var(--space-2) var(--space-3); background: var(--text-primary); color: var(--paper, #fff); }
 .skip-link:focus { left: var(--space-3); }
 .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 236px minmax(0, 1fr) 260px; }
 .sidebar { position: sticky; top: 0; align-self: start; min-height: 100dvh; padding: var(--space-6) var(--space-4); border-right: 1px solid var(--border); background: #edf2f1; }

@@ -72,6 +72,7 @@ export function mountFactorDiscovery(form) {
     revision += 1;
     reviewed = null;
     submitButton.disabled = true;
+    submitButton.hidden = true;
     market.hidden = elements.mode.value !== 'saved';
     if (savedPanel) savedPanel.hidden = market.hidden;
     result.replaceChildren();
@@ -91,6 +92,7 @@ export function mountFactorDiscovery(form) {
     const pending = ++revision;
     reviewed = null;
     submitButton.disabled = true;
+    submitButton.hidden = true;
     result.replaceChildren();
     status.textContent = '正在登记预览所需的公式和反证…';
     try {
@@ -101,6 +103,7 @@ export function mountFactorDiscovery(form) {
       if (plan.status === 'READY' && /^[a-f0-9]{64}$/.test(plan.fingerprint ?? '')) {
         reviewed = { selected, ref: plan.fingerprint };
         submitButton.disabled = false;
+        submitButton.hidden = false;
         status.textContent = '候选计划已就绪。请核对后提交后台验证。';
       } else {
         status.textContent = plan.status === 'SOURCE_REVIEW_REQUIRED' ? '来源版本需要复核。' : '请将问题缩小到一个已收录的因子主题。';
