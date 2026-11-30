@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping
+from contextlib import nullcontext
 
 from finahinking.data.panel_contracts import CURRENCIES, instrument, panel_time, reference
 
@@ -71,6 +72,17 @@ class ResearchPoolStore:
 
     def record_pool_entry(self, values, *, snapshot):
         """Accept a server-bound decision and its original price snapshot."""
+        return self._append_entry(self._bind_entry(values, snapshot, snapshot.fingerprint))
+
+    def record_pool_entries(self, entries, *, snapshot, db):
+        """Join a caller's transaction so source rows and their frozen artifact publish together."""
+        if not db.in_transaction:
+            raise ValueError("batch entry publication requires an active transaction")
+        fingerprint = snapshot.fingerprint
+        bound = [self._bind_entry(values, snapshot, fingerprint) for values in entries]
+        return [self._append_entry(entry, transaction=db) for entry in bound]
+
+    def _bind_entry(self, values, snapshot, fingerprint):
         if not isinstance(values, Mapping) or set(values) != _ENTRY_FIELDS:
             raise ValueError("invalid research pool entry")
         entry = {key: _ref(values[key], key) for key in _ENTRY_FIELDS - {"decision_at", "available_at"}}
@@ -78,7 +90,7 @@ class ResearchPoolStore:
         reference(entry["signal_fingerprint"])
         if entry["decision_origin"] not in ORIGINS or entry["stage"] not in STAGES:
             raise ValueError("invalid decision origin or stage")
-        if entry["snapshot_ref"] != snapshot.fingerprint:
+        if entry["snapshot_ref"] != fingerprint:
             raise ValueError("entry snapshot binding does not match")
         decision = panel_time(values["decision_at"])
         available = panel_time(values["available_at"])
@@ -86,10 +98,9 @@ class ResearchPoolStore:
             raise ValueError("entry must be available at decision time")
         entry.update(decision_at=decision.isoformat(), available_at=available.isoformat())
 
-        rows = [row for row in snapshot.observations
-                if row.instrument == entry["instrument"] and row.timestamp <= decision]
-        baseline = rows[-1] if rows else None
         cutoff = min(decision, available, snapshot.as_of)
+        baseline = next((row for row in reversed(snapshot.observations) if row.instrument == entry["instrument"]
+                         and row.available_at is not None and row.timestamp <= row.available_at <= cutoff), None)
         if not _eligible(baseline, cutoff):
             raise ValueError("decision lacks an eligible baseline price available at decision time")
         entry.update(
@@ -103,13 +114,14 @@ class ResearchPoolStore:
             "scope_id": self.scope_id, **{key: entry[key] for key in economic_fields},
         })
         entry["entry_ref"] = stable_digest(entry)
-        return self._append_entry(entry)
+        return entry
 
-    def _append_entry(self, entry):
+    def _append_entry(self, entry, *, transaction=None):
         scope = self.scope_id
         stage = STAGES.index(entry["stage"])
-        with self.queue._connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        with (self.queue._connect() if transaction is None else nullcontext(transaction)) as db:
+            if not db.in_transaction:
+                db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM phase26_pool_entries WHERE scope_id=? AND entry_ref=?",
                           (scope, entry["entry_ref"])).fetchone():
                 return entry
@@ -153,13 +165,14 @@ class ResearchPoolStore:
             ).fetchall()
         return [json.loads(row["payload"]) for row in rows]
 
-    def freeze_cohort(self, pool_ref, *, decision_at):
+    def freeze_cohort(self, pool_ref, *, decision_at, transaction=None):
         _ref(pool_ref, "pool_ref")
         decision_at = panel_time(decision_at).isoformat()
         identity = {"scope_id": self.scope_id, "pool_ref": pool_ref, "decision_at": decision_at}
         cohort_ref = stable_digest(identity)
-        with self.queue._connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        with (self.queue._connect() if transaction is None else nullcontext(transaction)) as db:
+            if not db.in_transaction:
+                db.execute("BEGIN IMMEDIATE")
             existing = db.execute(
                 "SELECT payload FROM phase26_pool_cohorts WHERE scope_id=? AND cohort_ref=?",
                 (self.scope_id, cohort_ref),

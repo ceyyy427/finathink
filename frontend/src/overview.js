@@ -1,3 +1,4 @@
+import { chartAppearance, chartTiming, followDisplayPreferences } from './chart-appearance.js';
 import * as echarts from 'echarts/core';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
@@ -97,14 +98,23 @@ function setHidden(target, hidden) {
   if (target) target.hidden = hidden;
 }
 
+const tooltipHint = '聚焦日期或主题，查看对应的记录数量。';
+
 function bindOverviewTooltips(root) {
   const live = root?.querySelector?.('[data-overview-tooltip]');
   if (!live) return;
   root.querySelectorAll?.('[data-tooltip]').forEach((target) => {
     if (target.dataset.tooltipBound === 'true') return;
-    const announce = () => { live.textContent = target.dataset.tooltip || ''; };
+    const announce = () => { live.textContent = target.dataset.tooltip; };
+    const clear = () => {
+      if (live.textContent === target.dataset.tooltip) live.textContent = tooltipHint;
+    };
+    target.removeAttribute('title');
     target.addEventListener('mouseenter', announce);
     target.addEventListener('focus', announce);
+    target.addEventListener('mouseleave', () => { if (target !== target.ownerDocument.activeElement) clear(); });
+    target.addEventListener('blur', () => { if (!target.matches(':hover')) clear(); });
+    target.addEventListener('keydown', event => { if (event.key === 'Escape') clear(); });
     target.dataset.tooltipBound = 'true';
   });
 }
@@ -122,10 +132,16 @@ export function renderOverview(root, payload) {
   setHidden(root?.querySelector?.('[data-overview-retry]'), true);
   root?.querySelectorAll?.('[data-overview-metric]')?.forEach((target) => {
     const key = target.dataset.overviewMetric;
-    target.textContent = Object.hasOwn(normalized.metrics, key) ? String(normalized.metrics[key]) : '—';
+    const next = Object.hasOwn(normalized.metrics, key) ? String(normalized.metrics[key]) : '—';
+    if (target.textContent === next) return;
+    if (!target.ownerDocument) { target.textContent = next; return; }
+    const value = target.ownerDocument.createElement('span');
+    value.className = 'updated-measure';
+    value.textContent = next;
+    target.replaceChildren(value);
   });
   const tooltip = root?.querySelector?.('[data-overview-tooltip]');
-  if (tooltip) tooltip.textContent = '聚焦日期或主题，查看对应的记录数量。';
+  if (tooltip) tooltip.textContent = tooltipHint;
   const history = root?.querySelector?.('[data-overview-activity]');
   if (history && typeof document !== 'undefined') {
     const records = normalized.activity.length ? normalized.activity : [null];
@@ -211,36 +227,38 @@ export function renderOverviewVisuals(root, normalized) {
   if (chartCanvas && normalized.activity_series.length) {
     chartCanvas.hidden = false;
     const instance = echarts.init(chartCanvas, null, { renderer: 'canvas' });
-    const palette = getComputedStyle(chartCanvas);
-    const axisColor = palette.getPropertyValue('--text-secondary').trim() || '#535f55';
-    const gridColor = palette.getPropertyValue('--border').trim() || '#d5d6ca';
-    const barColor = palette.getPropertyValue('--evidence').trim() || '#154f44';
+    function styleChart() {
+      const palette = chartAppearance(chartCanvas);
+      root.dataset.animation = palette.motion ? 'enabled' : 'reduced';
+      return {
+        ...chartTiming(palette),
+        tooltip: { trigger: 'axis', confine: true, transitionDuration: 0, backgroundColor: palette.surface, textStyle: { color: palette.ink } },
+        xAxis: { axisLabel: { color: palette.axis } },
+        yAxis: { axisLabel: { color: palette.axis }, splitLine: { lineStyle: { color: palette.line } } },
+        series: [{ itemStyle: { color: palette.accent, borderRadius: [2, 2, 0, 0] } }],
+      };
+    }
+    const initial = styleChart();
     instance.setOption({
-      animation: !reducedMotion(),
+      ...initial,
       grid: { top: 20, right: 16, bottom: 32, left: 42 },
-      tooltip: { trigger: 'axis', confine: true },
-      xAxis: { type: 'category', data: normalized.activity_series.map((item) => item.date ?? '—'), axisLabel: { color: axisColor } },
-      yAxis: { type: 'value', minInterval: 1, axisLabel: { color: axisColor }, splitLine: { lineStyle: { color: gridColor } } },
-      series: [{ type: 'bar', name: '记录数量', data: normalized.activity_series.map((item) => item.count ?? 0), itemStyle: { color: barColor, borderRadius: [2, 2, 0, 0] } }],
+      xAxis: { ...initial.xAxis, type: 'category', data: normalized.activity_series.map(item => item.date ?? '—') },
+      yAxis: { ...initial.yAxis, type: 'value', minInterval: 1 },
+      series: [{ ...initial.series[0], type: 'bar', name: '记录数量', data: normalized.activity_series.map(item => item.count ?? 0) }],
     });
     setHidden(chart.querySelector?.('[data-overview-activity-series]'), true);
     root._finathinkOverviewChart = instance;
     const resize = () => instance.resize();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     observer?.observe(chartCanvas);
-    window.addEventListener('resize', resize, { passive: true });
-    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const updateMotion = () => {
-      root.dataset.animation = motion.matches ? 'reduced' : 'enabled';
-      instance.setOption({ animation: !motion.matches });
-    };
-    motion?.addEventListener('change', updateMotion);
+    if (!observer) window.addEventListener('resize', resize, { passive: true });
+    const stopPreferences = followDisplayPreferences(chartCanvas, () => instance.setOption(styleChart()));
     const cleanup = (event) => {
       if (event?.persisted) return;
       observer?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pagehide', cleanup);
-      motion?.removeEventListener('change', updateMotion);
+      stopPreferences();
       instance.dispose();
       root._finathinkOverviewChart = null;
       root._finathinkOverviewCleanup = null;

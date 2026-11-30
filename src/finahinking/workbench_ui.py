@@ -7,14 +7,14 @@ BLUE_WHITE_CSS = """
   --border: #e6ecf4; --border-strong: #b6c7df;
   --text-primary: #172b4d; --text-secondary: #62728a; --text-muted: #62728a;
   --focus: #2563eb; --evidence: #2563eb; --information: #2563eb; --quant-finding: #2563eb;
-  --learning: #1746b8; --success: #17806a; --warning: #925b10; --error: #b43e49;
+  --learning: #1746b8; --success: #147660; --warning: #925b10; --error: #b43e49;
   --fact: #17806a; --interpretation: #1746b8; --hypothesis: #925b10; --unknown: #62728a; --limitation: #b43e49;
   --radius-sm: 8px; --radius-md: 13px; --radius-lg: 13px;
   --shadow-sm: none; --shadow-md: 0 10px 28px #172b4d12;
   --sidebar-width: 224px; --context-width: 292px;
   --workspace-max-width: 1480px; --workspace-gutter: 32px;
-  --motion-feedback: 120ms; --motion-arrive: 180ms; --motion-dialog: 200ms;
-  --motion-reveal: 140ms; --motion-backdrop: 150ms;
+  --motion-press: 70ms; --motion-feedback: 110ms; --motion-arrive: 150ms; --motion-dialog: 180ms;
+  --motion-reveal: 130ms; --motion-backdrop: 120ms; --motion-dismiss: 110ms;
   --motion-ease: cubic-bezier(.16, 1, .3, 1);
 }
 html { color-scheme: light; }
@@ -194,17 +194,12 @@ td { font-size: 12px; }
 .question-composer { transition: border-color var(--motion-feedback) ease-out; }
 @media (prefers-reduced-motion: no-preference) {
   .workspace-layout { animation: workbench-arrive var(--motion-arrive) var(--motion-ease); }
-  .shell-search-dialog[open] { animation: workbench-dialog var(--motion-dialog) var(--motion-ease); }
-  .shell-search-dialog[open]::backdrop { animation: workbench-backdrop var(--motion-backdrop) ease-out; }
-  .workspace details[open] > :not(summary) { animation: workbench-arrive var(--motion-reveal) var(--motion-ease); }
   :is(.app-shell, .shell-search-dialog) :is(button, .button, .button-primary, .button-secondary):not(.shell-shade) {
     transition-property: color, background-color, border-color, transform;
   }
-  :is(.app-shell, .shell-search-dialog) :is(button, .button, .button-primary, .button-secondary):not(:disabled):not([aria-disabled="true"]):not(.shell-shade):active { transform: scale(.98); }
+  :is(.app-shell, .shell-search-dialog) :is(button, .button, .button-primary, .button-secondary):not(:disabled):not([aria-disabled="true"]):not(.shell-shade):active { transform: scale(.985); transition-duration: var(--motion-press); }
 }
 @keyframes workbench-arrive { from { opacity: .72; } to { opacity: 1; } }
-@keyframes workbench-dialog { from { opacity: .72; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes workbench-backdrop { from { opacity: 0; } to { opacity: 1; } }
 [hidden] { display: none !important; }
 @media (min-width: 1600px) { :root { --workspace-gutter: 40px; } .workspace-layout { padding-block: 35px 24px; } .research-intro { padding: 29px; } .research-intro h2 { font-size: 31px; } }
 @media (max-width: 1250px) { :root { --sidebar-width: 200px; --context-width: 255px; --workspace-gutter: 24px; } .sidebar { padding-inline: 12px; } .workspace-layout { padding-block: 25px; gap: 18px; } .shell-search-open kbd { display: none; } }
@@ -228,7 +223,7 @@ td { font-size: 12px; }
   .topbar-actions { gap: 5px; }
   .topbar-actions .button { min-height: 44px; padding: 7px 10px; }
   .workspace-layout { padding: 22px 18px; gap: 20px; }
-  [data-shell-enhanced="true"] .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 224px; height: 100dvh; background: #fff; transform: translateX(-100%); visibility: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1); }
+  [data-shell-enhanced="true"] .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 224px; height: 100dvh; background: #fff; transform: translateX(-100%); visibility: hidden; }
   [data-shell-enhanced="true"] .sidebar .nav-list { grid-template-columns: minmax(0, 1fr); }
   [data-shell-enhanced="true"] .shell-menu, [data-shell-enhanced="true"] .shell-close { display: inline-flex; }
   .shell-close { align-self: flex-end; margin-bottom: 8px; }
@@ -299,6 +294,10 @@ figure[data-report-equity]{margin:16px 0}.report-chart-row{display:grid;grid-tem
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:16px 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:10px 12px;overflow-wrap:anywhere}th{color:var(--text-secondary);font-weight:500}caption{text-align:left;color:var(--text-secondary);padding:8px 0}pre,code{font-family:ui-monospace,monospace;font-size:12px}pre{padding:16px;border:1px solid var(--border);background:var(--surface);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto}
 .report-stages{padding:0;list-style:none}.report-stage{padding:20px 0;border-bottom:1px solid var(--border)}.report-stage h3{margin:0 0 8px}.stage-COMPLETE{color:var(--success)}.stage-BLOCKED_DATA{color:var(--warning)}.stage-EXECUTION_ERROR{color:var(--error)}.stage-NOT_RUN,.meta{color:var(--text-secondary)}details{margin:14px 0}summary{cursor:pointer;min-height:32px;color:var(--evidence)}.note{border:0;padding:0;color:var(--warning)}svg{max-width:100%;height:auto}.grid li{border-color:var(--border);border-radius:8px;background:var(--surface)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}::selection{background:#d6e1d0;color:var(--text-primary)}*{scrollbar-color:var(--border-strong) var(--background);scrollbar-width:thin}
+@media screen and (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--background:#17201b;--surface:#202c25;--surface-raised:#324338;--text-primary:#e9eee5;--text-secondary:#bdcbbf;--border:#405247;--border-strong:#758a7b;--evidence:#a3d9bc;--learning:#abcadb;--success:#a1d4a9;--warning:#eac383;--error:#ffaf9a;--focus:#ffb785}
+  figure[data-report-equity] polyline{stroke:var(--evidence)}::selection{background:#445f4d;color:#fff}
+}
 @media(max-width:600px){main{padding:24px 18px 40px}.report-header{padding:20px}.report-meta{grid-template-columns:minmax(0,1fr);gap:4px}.report-meta dd{margin-bottom:10px}th,td{padding:8px 6px}h1{font-size:23px}}@media print{body{background:white}main{max-width:none;padding:0}details{break-inside:avoid}.report-header{background:white}nav{display:none}}
 """
 
@@ -310,7 +309,7 @@ def shell_search_dialog() -> str:
         f'<button type="button" class="shell-icon-button" data-shell-search-close aria-label="关闭入口搜索">{nav_icon("close")}</button></div>'
         '<label for="shell-search-input">想去哪里？</label>'
         '<input type="search" id="shell-search-input" data-shell-search-input maxlength="80" autocomplete="off" placeholder="研究任务、因子实验、数据接口…">'
-        '<p class="field-help">搜索本地功能入口，不读取私人研究内容，也不调用模型。</p>'
+        '<p class="field-help">输入功能名，按方向键选择，回车打开，Esc 返回。</p>'
         '<div class="shell-search-results" data-shell-search-results></div>'
         '<p data-shell-search-status role="status" aria-live="polite"></p></dialog>'
     )

@@ -36,6 +36,7 @@ def test_factor_study_page_runs_frozen_test_and_reopens_verified_history(observe
         root.locator('[data-freeze-ack]').check()
         root.locator('[data-study-candidates] button').first.click()
         page.locator('[data-experiment-workspace][data-study-state="FROZEN"]').wait_for()
+        root.get_by_text('使用预留测试期', exact=True).press('Enter')
         root.locator('[data-study-test]').click()
         page.locator('[data-experiment-workspace][data-study-state="TEST_EVALUATED"]').wait_for(timeout=30000)
         assert root.locator('[data-study-test]').is_disabled()

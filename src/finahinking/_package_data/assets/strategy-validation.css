@@ -141,3 +141,11 @@
   .sv-page table {font-size:10px}
   .sv-page :is(th,td) {padding:3px 4px;white-space:normal}
 }
+
+/* Included verbatim in offline validation reports as well as the live workbench. */
+@media screen and (prefers-color-scheme: dark) {
+  .sv-page { --sv-ink:var(--text-primary); --sv-quiet:var(--text-secondary); --sv-paper:var(--background); --sv-rule:var(--border); --sv-pine:var(--evidence); --sv-rust:var(--focus); }
+  .sv-page .sv-primary, .sv-page .sv-primary:hover { color:#f5f8ee; background:#315e4c; }
+  .sv-page .sv-alert { color:var(--error); background:#422c24; }
+  .sv-page .sv-receipt { background:var(--surface-raised); }
+}

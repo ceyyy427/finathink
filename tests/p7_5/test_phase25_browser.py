@@ -19,6 +19,8 @@ def test_suite_layout_keyboard_empty_and_invalid_selection(http_app, observed_pa
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
     page.keyboard.press('Tab')
     assert page.evaluate("document.activeElement.matches(':focus-visible')")
+    assert not page.locator('[name=factor]').first.is_visible()
+    page.get_by_text('自己选择因子并登记检验', exact=True).press('Enter')
     page.get_by_role('button',name='登记候选并提交后台检验').click()
     assert '请选1至24' in page.locator('[data-suite-status]').inner_text()
     for box in page.locator('[name=factor]').all()[:25]:box.check()
@@ -32,6 +34,7 @@ def test_suite_browser_registers_real_worker_and_reads_scorecard(http_app, obser
     app,base=http_app
     page,artifacts,_=observed_page
     page.goto(base+'/research/factor-suites',wait_until='networkidle')
+    page.get_by_text('自己选择因子并登记检验', exact=True).click()
     page.locator('[name=factor][value="lib-trend-roc"]').check()
     page.get_by_role('button',name='登记候选并提交后台检验').click()
     page.wait_for_url('**/research/factor-suites?study=*',timeout=60000)
@@ -45,7 +48,8 @@ def test_suite_browser_registers_real_worker_and_reads_scorecard(http_app, obser
     assert page.locator('[data-suite-record][data-state="VALIDATED"]').count()==1
     assert page.locator('[data-suite-trial]').count()==1
     page.locator('[data-suite-trial] summary').click()
-    assert 'mean_ic' in page.locator('[data-suite-trial]').inner_text()
+    from playwright.sync_api import expect
+    expect(page.locator('[data-suite-trial]')).to_contain_text('mean_ic', use_inner_text=True)
     assert page.get_by_role('rowheader',name='截面秩IC',exact=True).is_visible()
     assert app.research_service.list_jobs()['total']==1
     assert page.get_by_role('link',name='打开离线研究报告').get_attribute('href').startswith('/research/')
@@ -58,6 +62,7 @@ def test_disabled_javascript_never_sends_private_research_in_query(http_app,brow
     try:
         page=context.new_page()
         page.goto(base+'/research/factor-suites',wait_until='networkidle')
+        page.get_by_text('自己选择因子并登记检验', exact=True).press('Enter')
         page.locator('[name=question]').fill('private-research-question')
         page.locator('[name=factor]').first.check()
         with page.expect_request(lambda r:r.method=='POST') as requested:

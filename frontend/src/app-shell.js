@@ -1,9 +1,11 @@
+import { mountNativeResearchForms } from './native-submit.js';
+
 /** Local navigation only. No fetch, model call, or research submission. */
 export function searchNavigation(entries, query) {
   const needle = String(query ?? '').slice(0, 80).trim().normalize('NFKC').toLowerCase();
   const seen = new Set();
   return entries.filter((entry) => {
-    if (!entry || !/^\/[a-z0-9/_-]*$/i.test(entry.href) || typeof entry.label !== 'string' || !entry.label.trim()) return false;
+    if (!entry || !/^\/(?!\/)[a-z0-9/_-]*$/i.test(entry.href) || typeof entry.label !== 'string' || !entry.label.trim()) return false;
     if (seen.has(entry.href) || !entry.label.normalize('NFKC').toLowerCase().includes(needle)) return false;
     seen.add(entry.href);
     return true;
@@ -30,6 +32,7 @@ export function mountAppShell(doc) {
   const entries = [...root.querySelectorAll('.atlas-tabs a, #shell-navigation a.nav-link')].map((link) => ({ href: link.getAttribute('href'), label: link.textContent.trim() }));
   let opened = false;
   let searchPrevious = null;
+  let backdropPress = false;
 
   const updateNavigation = () => {
     nav.inert = !opened;
@@ -38,19 +41,20 @@ export function mountAppShell(doc) {
     frame.inert = opened;
     menu.setAttribute('aria-expanded', String(opened));
     root.dataset.navigationOpen = String(opened);
-    shade.hidden = !opened;
+    shade.inert = !opened;
     doc.body.style.overflow = opened ? 'hidden' : '';
   };
   const closeNavigation = (restore = true) => {
     const wasOpen = opened;
     opened = false;
     updateNavigation();
-    if (wasOpen && restore) menu.focus();
+    if (wasOpen && restore) menu.focus({ preventScroll: true });
   };
   const openNavigation = () => {
+    root.dataset.navigationInteracted = 'true';
     opened = true;
     updateNavigation();
-    close.focus();
+    close.focus({ preventScroll: true });
   };
   const resize = () => closeNavigation();
   const onNavClick = (event) => {
@@ -64,28 +68,66 @@ export function mountAppShell(doc) {
       link.href = item.href;
       const name = doc.createElement('span');
       name.textContent = item.label;
-      const path = doc.createElement('small');
-      path.textContent = item.href;
-      link.append(name, path);
+      link.append(name);
       return link;
     }));
     if (status) status.textContent = matches.length ? `找到 ${matches.length} 个功能入口` : '没有匹配的入口，请换一个关键词。';
   };
-  const openSearch = () => {
+  const openSearch = (event) => {
     if (search.open) return;
     searchPrevious = doc.activeElement;
+    if (opened) searchPrevious = menu;
+    else if (event?.currentTarget === searchOpen || searchPrevious === doc.body) searchPrevious = searchOpen;
     closeNavigation(false);
-    input.value = '';
     updateResults();
+    search.inert = false;
+    search.removeAttribute('aria-hidden');
     search.showModal();
-    input.focus();
+    input.focus({ preventScroll: true });
+    input.select();
   };
-  const closeSearch = () => search.close();
   const restoreSearchFocus = () => {
+    if (search.open || !searchPrevious) return;
+    search.inert = true;
+    search.setAttribute('aria-hidden', 'true');
     const target = searchPrevious?.isConnected && !searchPrevious.closest('[inert]') ? searchPrevious : searchOpen;
-    target?.focus();
+    searchPrevious = null;
+    target?.focus({ preventScroll: true });
+  };
+  const closeSearch = () => {
+    if (!search.open) return;
+    search.close();
+    restoreSearchFocus();
+  };
+  const outsideDialog = (event) => {
+    if (event.target !== search) return false;
+    const bounds = search.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
+  };
+  const beginBackdrop = (event) => { backdropPress = outsideDialog(event); };
+  const endBackdrop = (event) => {
+    if (backdropPress && outsideDialog(event)) closeSearch();
+    backdropPress = false;
+  };
+  const navigateResults = (event) => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const links = [...results.querySelectorAll('a')];
+    const index = links.indexOf(doc.activeElement);
+    if (!links.length || (index < 0 && doc.activeElement !== input)) return;
+    if (event.key === 'Enter' && doc.activeElement === input) {
+      event.preventDefault();
+      links[0].click();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      let next;
+      if (event.key === 'ArrowDown') next = links[(index + 1) % links.length];
+      else if (index === 0) next = input;
+      else next = links[index < 0 ? links.length - 1 : index - 1];
+      next.focus();
+    }
   };
   const onKey = (event) => {
+    if (event.isComposing || event.defaultPrevented) return;
     if (event.key === 'Escape' && search.open) {
       event.preventDefault();
       closeSearch();
@@ -93,7 +135,9 @@ export function mountAppShell(doc) {
     }
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      openSearch();
+      if (search.open) closeSearch();
+      else openSearch();
+      return;
     }
     if (event.key === 'Escape' && opened) {
       event.preventDefault();
@@ -111,6 +155,8 @@ export function mountAppShell(doc) {
   menu.hidden = false;
   close.hidden = false;
   searchOpen.hidden = false;
+  shade.hidden = false;
+  search.inert = !search.open;
   updateNavigation();
   menu.addEventListener('click', openNavigation);
   close.addEventListener('click', closeNavigation);
@@ -120,9 +166,14 @@ export function mountAppShell(doc) {
   searchOpen.addEventListener('click', openSearch);
   searchClose?.addEventListener('click', closeSearch);
   search.addEventListener('close', restoreSearchFocus);
+  search.addEventListener('keydown', navigateResults);
+  search.addEventListener('pointerdown', beginBackdrop);
+  search.addEventListener('click', endBackdrop);
   input.addEventListener('input', updateResults);
   doc.addEventListener('keydown', onKey);
+  const releaseForms = mountNativeResearchForms(doc);
   const cleanup = () => {
+    releaseForms?.();
     closeNavigation(false);
     nav.inert = false;
     nav.removeAttribute('aria-hidden');
@@ -134,9 +185,15 @@ export function mountAppShell(doc) {
     searchOpen.removeEventListener('click', openSearch);
     searchClose?.removeEventListener('click', closeSearch);
     search.removeEventListener('close', restoreSearchFocus);
+    search.removeEventListener('keydown', navigateResults);
+    search.removeEventListener('pointerdown', beginBackdrop);
+    search.removeEventListener('click', endBackdrop);
+    shade.hidden = menu.hidden = close.hidden = searchOpen.hidden = true;
+    if (search.open) search.close();
     input.removeEventListener('input', updateResults);
     doc.removeEventListener('keydown', onKey);
     view.removeEventListener('pagehide', onPageHide);
+    delete root.dataset.navigationInteracted;
     delete root.dataset.shellEnhanced;
     delete root._finathinkShellCleanup;
   };

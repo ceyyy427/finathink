@@ -1,3 +1,4 @@
+import { setFeedback } from './status-feedback.js';
 import { readLocalJSON, userErrorMessage } from './local-request.js';
 const mounted = new WeakMap();
 const KINDS = new Set(['methods', 'behavior', 'lessons', 'sources']);
@@ -23,7 +24,7 @@ export function mountAssetWorkspace(root, { fetcher = globalThis.fetch } = {}) {
   const node = (tag, text) => { const item = doc.createElement(tag); if (text !== undefined) item.textContent = text; return item; };
   async function load() {
     const current = ++generation; controller?.abort(); controller = new AbortController();
-    root.dataset.assetState = 'loading'; root.setAttribute('aria-busy', 'true'); status.setAttribute('role', 'status'); status.textContent = '正在读取本地资料…'; retry.hidden = true;
+    root.dataset.assetState = 'loading'; root.setAttribute('aria-busy', 'true'); setFeedback(status, 'loading', '正在读取本地资料…'); retry.hidden = true;
     try {
       const query = assetQuery({ kind: root.dataset.assetKind, q: form.elements.q.value, offset: 0 });
       const data = normalizeAssetPage(await readLocalJSON(fetcher, `/api/research/assets?${query}`, { signal: controller.signal }));
@@ -38,19 +39,32 @@ export function mountAssetWorkspace(root, { fetcher = globalThis.fetch } = {}) {
         const inputs = item.kind === 'sources' ? '查看来源不需要市场数据' : (item.required_inputs ?? []).join('、') || '反例适用的研究上下文';
         const gaps = item.kind === 'sources' ? '来源记录可读；后续适配与验证见详情。' : item.missing_dependencies?.join('；') || '包内资料可读，用户输入仍需绑定。';
         const details = node('details'); details.append(node('summary', '输入、来源与依赖'), node('p', `所需输入：${inputs}`), node('p', `资料缺口：${gaps}`)); article.append(details);
-        if (['methods', 'behavior'].includes(item.kind)) { const enter = node('a', '带入研究问题'); enter.href = `/research/jobs?${new URLSearchParams({ question: `使用「${item.title}」提出可验证的研究假设；先检查所需输入与来源。` })}`; article.append(enter); }
+        if (['methods', 'behavior'].includes(item.kind)) {
+          if (item.skill_id !== 'github-maintainer') {
+            const enter = node('a', '带入研究问题');
+            enter.href = `/research/jobs?${new URLSearchParams({ question: `使用「${item.title}」提出可验证的研究假设；先检查所需输入与来源。` })}`;
+            details.append(enter);
+          }
+          if (/^\/research\/(pitch|factor-suites|method-check|practice)(?:\?[a-z0-9=&-]+)?$/.test(item.workbench?.href)) {
+            const action = node('a', item.workbench.label);
+            action.href = item.workbench.href;
+            action.className = 'asset-action';
+            article.append(action);
+          }
+        }
         return article;
       });
       results.replaceChildren(...(entries.length ? entries : [node('p', '没有匹配资料。可清空条件后重试。')]));
       const pagination = root.querySelector('[data-asset-pagination]'); pagination.replaceChildren();
       if (data.offset + data.items.length < data.total) { const next = node('a', '下一页'); next.href = `/library/${data.kind}?${new URLSearchParams({ q: form.elements.q.value, offset: data.offset + data.limit, limit: data.limit })}`; pagination.append(next); }
-      status.textContent = `找到 ${data.total} 项，当前显示 ${data.items.length} 项。`; root.dataset.assetState = entries.length ? 'ready' : 'empty';
+      root.dataset.assetState = entries.length ? 'ready' : 'empty';
+      setFeedback(status, root.dataset.assetState, `找到 ${data.total} 项，当前显示 ${data.items.length} 项。`);
     } catch (error) {
       if (disposed || current !== generation || error.name === 'AbortError') return;
-      root.dataset.assetState = 'error'; status.setAttribute('role', 'alert'); status.textContent = `${userErrorMessage(error)} 检索条件和原结果已保留。`; retry.hidden = false;
+      root.dataset.assetState = 'error'; setFeedback(status, 'error', `${userErrorMessage(error)} 检索条件和原结果已保留。`); retry.hidden = false;
     } finally { if (current === generation && !disposed) root.setAttribute('aria-busy', 'false'); }
   }
-  form.addEventListener('submit', (event) => { event.preventDefault(); load(); }); retry.addEventListener('click', load);
+  form.addEventListener('submit', (event) => { event.preventDefault(); load(); }); retry.addEventListener('click', () => { form.elements.q.focus({ preventScroll: true }); load(); });
   const result = { dispose() { disposed = true; generation++; controller?.abort(); mounted.delete(root); } };
   mounted.set(root, result); return result;
 }

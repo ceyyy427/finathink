@@ -61,7 +61,7 @@ def check(directory):
         if receipt["candidate"]["finathink"] != wheel.name.split("-")[1]:
             raise ValueError(f"{label} version does not match the wheel")
         labs = receipt["research_labs"]
-        if (labs["matrix_entries"] < 26 or labs["workbench_routes"] < 24 or labs["screened_assets"] != 6 or labs["historical_intervals"] != 89
+        if (labs["matrix_entries"] < 32 or labs["workbench_routes"] < 24 or labs["screened_assets"] != 6 or labs["historical_intervals"] != 89
                 or labs["scenario_return_pct"] != -11 or labs["reverse_scale"] != 2 or not labs["result_changes"]
                 or set(labs["restored_results"]) != {"screen", "alternate", "stress"}):
             raise ValueError(f"{label} did not reproduce the expected quantitative experiments")
@@ -72,14 +72,28 @@ def check(directory):
                 or case["snapshot_ref"] != labs["sample_ref"] or case["csv_json_snapshot_ref"] != labs["captured_ref"]
                 or receipt["prior_lab_results"] != labs["restored_results"]):
             raise ValueError(f"{label} is missing independent research-case or previous-wheel evidence")
-        platforms.append((labs, case, receipt["prior_lab_results"]))
+        methods = receipt["research_methods"]
+        courses = methods["lessons"]
+        if (set(courses) != {"momentum", "sma", "event", "holdings", "investor"}
+                or courses["momentum"]["within_rounding"] != 2 or courses["sma"]["fills"] != 2
+                or courses["event"]["gap_excess_pp"] != 9 or courses["event"]["car_pp"] != 0
+                or courses["holdings"]["reported_flows"] != 1 or courses["investor"]["named_primary"] != 0
+                or methods["public_facts"] != {"balances": [427000000, 385950050], "change_shares": -41049950,
+                                               "reports_with_flows": 0, "interview_attribution": "具名访谈原件"}
+                or methods["validation"] != "contradicted" or methods["clock"] != "SYNTHETIC_REPLAY"
+                or methods["pools"] != {"AUTO_SCAN": [], "QUANT_BASELINE": ["ETF-B"], "USER": ["EQ-A"],
+                                        "MODEL": [], "PUBLIC_METHOD": []}
+                or methods["horizons"] != [1, 5, 20, 60] or methods["pending"] != 2 or methods["observed"] != 6
+                or methods["restored_lessons"] != sorted(courses) or not methods["restored_pitch"]):
+            raise ValueError(f"{label} is missing worked research methods and forward observations")
+        platforms.append((labs, case, receipt["prior_lab_results"], methods))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
         reports = ElementTree.fromstring(archive.read("browser-results.xml")).findall(".//testsuite")
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
-        viewports, case_viewports = set(), set()
+        viewports, case_viewports, pitch_viewports = set(), set(), set()
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
@@ -89,10 +103,20 @@ def check(directory):
                         viewports.add(dimensions)
                         if name.endswith("/research-case.png"):
                             case_viewports.add(dimensions)
+                        if name.endswith("/practice-pitch.png"):
+                            pitch_viewports.add(dimensions)
         if not reports or not {(1440, 900), (1920, 1080), (375, 812)} <= viewports:
             raise ValueError("Missing first-use browser evidence")
         if not {(1440, 900), (1920, 1080), (375, 812)} <= case_viewports:
             raise ValueError("Missing research-case browser evidence")
+        if not {(1440, 900), (1920, 1080), (375, 812)} <= pitch_viewports:
+            raise ValueError("Missing teaching-to-Pitch browser evidence")
+        frame_file, = (name for name in archive.namelist() if name.endswith("/motion-frames.json"))
+        motion = json.loads(archive.read(frame_file))
+        if (motion["journey"] != "observation-selection" or motion["summary"]["observations"] != 2048
+                or len(motion["frames_ms"]["active"]) != 48 or len(motion["frames_ms"]["idle"]) != 24
+                or len(motion["selection_ms"]) != 48):
+            raise ValueError("Missing measured observation-selection frame timings")
         for suite in reports:
             if int(suite.get("tests")) <= 0 or any(int(suite.get(k)) for k in ("skipped", "errors", "failures")):
                 raise ValueError("First-use browser regression did not pass")

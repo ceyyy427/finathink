@@ -1,3 +1,4 @@
+import { setFeedback } from './status-feedback.js';
 import katex from 'katex';
 
 function requiredText(value, field) {
@@ -153,12 +154,17 @@ export function mountQuantKnowledge(root) {
   const controller = createKnowledgeSearch({ update({ state, payload, message }) {
     root.dataset.knowledgeState = state;
     results.setAttribute('aria-busy', String(state === 'loading'));
-    results.hidden = state === 'loading' || state === 'error';
+    const hasPrevious = Boolean(results.children.length);
+    if (payload) results.hidden = !payload.items.length;
+    else results.hidden = !hasPrevious;
     retry.hidden = state !== 'error';
     empty.hidden = state !== 'empty';
     pages.hidden = state === 'loading' || state === 'error';
-    status.textContent = state === 'loading' ? '正在检索本地知识…' : state === 'error' ? message : `找到 ${payload.total} 个词条。`;
+    const retained = !payload && hasPrevious ? '下方保留上次结果。' : '';
+    const copy = state === 'loading' ? '正在检索本地知识…' : state === 'error' ? message : `找到 ${payload.total} 个词条。`;
+    setFeedback(status, state, copy + retained);
     if (!payload) return;
+    const focusedLink = results.contains(document.activeElement) ? document.activeElement.closest('a')?.getAttribute('href') : null;
     results.replaceChildren();
     for (const item of payload.items) {
       const card = node('article', null, 'knowledge-tile');
@@ -179,10 +185,14 @@ export function mountQuantKnowledge(root) {
       nav.append(link);
     }
     pages.replaceChildren(nav);
+    if (focusedLink) {
+      const next = [...results.querySelectorAll('a')].find(link => link.getAttribute('href') === focusedLink);
+      (next || form.elements.q).focus({ preventScroll: true });
+    }
   } });
   const run = () => controller.run(Object.fromEntries(new FormData(form)));
   form.addEventListener('submit', event => { event.preventDefault(); run(); });
-  retry.addEventListener('click', run);
+  retry.addEventListener('click', () => { form.elements.q.focus({ preventScroll: true }); run(); });
   // The first page is server-rendered; no duplicate initialization request.
   return controller;
 }

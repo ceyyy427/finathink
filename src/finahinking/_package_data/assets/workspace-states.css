@@ -1,0 +1,181 @@
+/* State changes never delay a click, a focus transfer or a submitted value. */
+.shell-directory-heading { margin: 0 12px 16px; font: 700 25px/1.35 var(--serif); }
+.sidebar .nav-more { margin: 0; border-top: 1px solid var(--border); }
+.sidebar .nav-more summary { min-height: 44px; font-size: 14px; }
+.shell-search-dialog input { font-size: max(16px, 1em); }
+.shell-search-result { align-items: center; min-height: 44px; }
+.shell-search-result:focus-visible { background: var(--surface-elevated); outline-offset: -3px; }
+.shell-search-results { overscroll-behavior: contain; }
+.app-shell details > summary { cursor: pointer; }
+/* Keep the native disclosure, including its semantics and keyboard behavior. */
+.app-shell details > summary { list-style: none; }
+.app-shell details > summary::-webkit-details-marker { display: none; }
+.app-shell details > summary::marker { content: ""; }
+.app-shell details > summary::before {
+  content: ""; display: inline-block; width: .48em; height: .48em; margin-inline: .08em .63em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; vertical-align: .15em; transform: rotate(-45deg);
+}
+.app-shell details[open] > summary::before { transform: rotate(45deg); }
+.app-shell :is(button, summary, .button, .atlas-action) { touch-action: manipulation; }
+:is(.metric-value, .overview-activity-table, .atlas-scrubber output, [data-atlas-result]) { font-variant-numeric: tabular-nums; }
+
+/* The icon takes up the same space while pending, when correct and on failure. */
+[data-feedback]:not(:empty) { position: relative; padding-inline-start: 1.55em; }
+[data-feedback]:not(:empty)::before {
+  content: ""; position: absolute; left: .16em; top: .46em; box-sizing: border-box;
+  width: .65em; height: .65em; border: 1.5px solid var(--text-secondary); border-radius: 50%;
+}
+[data-feedback=loading]:not(:empty)::before { border-inline-end-color: transparent; }
+[data-feedback=ready]:not(:empty)::before {
+  top: .25em; left: .36em; width: .43em; height: .8em;
+  border: solid var(--success); border-width: 0 2px 2px 0; border-radius: 0; transform: rotate(42deg);
+}
+[data-feedback=error]:not(:empty)::before { border-radius: 2px; background: var(--error); border-color: var(--error); }
+[data-feedback=empty]:not(:empty)::before { top: .76em; height: 0; border-width: 1px 0 0; border-radius: 0; }
+
+/* Keep the submitter's size and form value while a native POST is in flight. */
+.native-submit-status:not(.native-submit-visible) {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
+  white-space: nowrap; clip-path: inset(50%);
+}
+.native-submit-visible { display: inline-block; margin-inline-start: .6em; color: var(--text-secondary); }
+.app-shell button[data-submit-message] { position: relative; color: transparent !important; cursor: progress; transition-duration: 0s !important; }
+button[data-submit-message] > * { visibility: hidden; }
+button[data-submit-message]::after {
+  content: attr(data-submit-message); content: attr(data-submit-message) / ""; position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--pending-ink); pointer-events: none; white-space: nowrap;
+}
+
+/* Reversal starts at the current position. Only the drawer and its scrim move. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Enabling these forms reverses label and fill contrast; switch that pair together. */
+  .app-shell :is(.first-guide,.mw-page) button:not(.shell-shade) { transition-property: border-color, transform; }
+  .app-shell[data-navigation-interacted=true] .sidebar {
+    transition: transform var(--motion-dialog) var(--motion-ease), visibility 0s var(--motion-dialog);
+  }
+  .app-shell[data-navigation-open=true] .sidebar { transition-delay: 0s; }
+  .app-shell[data-navigation-interacted=true] .shell-shade:not([hidden]) {
+    transition: opacity var(--motion-backdrop) ease-out, visibility 0s var(--motion-backdrop);
+  }
+  .app-shell[data-navigation-open=true] .shell-shade:not([hidden]) { transition-delay: 0s; }
+  .shell-search-dialog {
+    opacity: 0; transform: translateY(4px);
+    transition: opacity var(--motion-dismiss) ease-out, transform var(--motion-dismiss) var(--motion-ease),
+      display var(--motion-dismiss) allow-discrete, overlay var(--motion-dismiss) allow-discrete;
+  }
+  .shell-search-dialog[open] { opacity: 1; transform: none; transition-duration: var(--motion-dialog); }
+  .shell-search-dialog::backdrop {
+    opacity: 0; transition: opacity var(--motion-backdrop) ease-out,
+      display var(--motion-backdrop) allow-discrete, overlay var(--motion-backdrop) allow-discrete;
+  }
+  .shell-search-dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .shell-search-dialog[open] { opacity: 0; transform: translateY(4px); }
+    .shell-search-dialog[open]::backdrop { opacity: 0; }
+  }
+
+  .updated-measure { opacity: 1; transition: opacity var(--motion-feedback) ease-out; }
+  @starting-style { .updated-measure { opacity: .65; } }
+
+  .app-shell details > summary::before { transition: transform var(--motion-feedback) var(--motion-ease); }
+  .app-shell details[open]::details-content { animation: workbench-arrive var(--motion-reveal) var(--motion-ease); }
+  [data-feedback=loading]:not(:empty)::before { animation: reading-feedback .76s linear infinite; }
+  @keyframes reading-feedback { to { transform: rotate(1turn); } }
+
+  /* Keep native document navigation. Only its new heading and selected tab arrive. */
+  .atlas-tabs a[aria-current=page] { position: relative; border-bottom-color: transparent; }
+  .atlas-tab-marker {
+    position: absolute; inset: auto 2px -3px; height: 3px; background: var(--rust);
+    transform-origin: left; animation: tab-arrive var(--motion-reveal) var(--motion-ease);
+  }
+  @keyframes tab-arrive { from { opacity: .6; transform: scaleX(.75); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell details::details-content { animation: none; transition: none; }
+  .app-shell :is(.first-guide,.mw-page) button { transition: none !important; }
+}
+@media print {
+  .shell-shade, .shell-search-dialog, .skip-link { display: none !important; }
+}
+
+/* Let the operating system choose the paper. Native controls follow it before JS mounts. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark; --paper: #17201b; --ink: #e9eee5; --quiet: #b3c1b4; --pine: #a3d9bc; --rust: #efac8b;
+    --hair: #52665a; --surface: #202c25; --surface-elevated: #2a382f; --surface-raised: #324338;
+    --border: #405247; --border-strong: #758a7b; --text-secondary: #c2cdc1;
+    --focus: #ffb785; --success: #a1d4a9; --warning: #eac383; --error: #ffaf9a; --learning: #abcadb;
+    --fact: var(--success); --interpretation: #cfbcea; --hypothesis: var(--warning); --limitation: var(--error);
+    --action-fill: #315e4c; --action-hover: #3c6d58; --on-action: #f5f8ee;
+  }
+  * { scrollbar-color: var(--border-strong) var(--paper); }
+  ::selection { background: #445f4d; color: #fff; }
+  .app-shell :is(.card,.panel,.research-panel,.workbench-frame,.metric-grid,.overview-list li,.overview-heatmap li) { background-color: var(--surface); }
+  .app-shell :is(.card--quiet,.research-inspector,.knowledge-context,.knowledge-equation,.evidence-item,.workbench-flow span,.workbench-inspector,.workbench-preview,.workbench-table,.metric-card) { background-color: var(--surface-elevated); }
+  .app-shell :is(.workbench-table,[data-research-point-table]) tbody tr:is(:hover,:focus-visible,[aria-current=true]) { background: var(--surface-raised); box-shadow: inset 2px 0 0 var(--pine); }
+  .app-shell .knowledge-code-line:is(:hover,[aria-current=true]), .app-shell .knowledge-domain-nav a[aria-current=true] { background: var(--action-fill); color: var(--on-action); }
+  .app-shell :is(.workbench-metric span,.workbench-flow i) { color: var(--quiet); }
+  .app-shell .status { background: var(--surface-raised); color: var(--ink); }
+  .app-shell :is(.status--sample,.status--offline,.status--hypothesis) { color: var(--warning); background: #3a3428; }
+  .app-shell :is(.status--limitation,.status--unknown) { color: var(--error); background: #402f2a; }
+  .app-shell :is(.status--ready,.status--complete,.status--fact) { color: var(--success); }
+  .app-shell :is(.status--evidence,.status--learning,.status--quant) { color: var(--pine); }
+  .atlas-wordmark, .atlas-lead h1, .atlas-title h1, [data-atlas-lab] h1 { color: var(--ink); }
+  .atlas-wordmark i { border-color: var(--rust); }
+  .research-intro, .context-step, .overview .panel, .overview .metric-grid, .lab-card, .lab-form, .lab-results,
+  .knowledge-tile, .question-suggestions a:hover, .shell-search-dialog, .first-review { background-color: var(--surface); }
+  .sidebar .nav-link:is(:hover,[aria-current=page]), .atlas-masthead :is(.shell-search-open,.shell-menu):hover,
+  .shell-close:hover, .shell-icon-button:hover, a.button-secondary:hover, .button-secondary:hover,
+  .shell-search-result:hover, .shell-search-result:focus-visible { color: var(--pine); background: var(--surface-raised); }
+  .app-shell button, .app-shell .button-primary, .composer-footer button, .atlas-action, .first-guide :is(button,a).first-primary {
+    background-color: var(--action-fill); color: var(--on-action);
+  }
+  .app-shell :is(.button-primary,.atlas-action,button):hover, .first-guide :is(button,a).first-primary:hover {
+    background-color: var(--action-hover); color: var(--on-action);
+  }
+  .app-shell :is(.shell-menu,.shell-close,.shell-search-open,.overview-day,.button-secondary),
+  .first-guide button:not(.first-primary) { color: var(--pine); background: transparent; }
+  .app-shell .shell-shade { background: #050d08aa; }
+  .app-shell :is(.meta, .field-help, .lab-note), .overview-region h2 span { color: var(--quiet); }
+  .app-shell pre, .overview-notes, .overview-tooltip, .research-tooltip { background: var(--surface-elevated); color: var(--ink); }
+  .app-shell .atlas-capabilities-link { color: var(--pine); }
+  .app-shell .atlas-state { background: var(--surface-raised); color: var(--success); }
+  .app-shell :focus-visible, .shell-search-dialog :focus-visible { outline-color: var(--focus); }
+  .app-shell .overview-topic-cell[data-intensity] { color: #ebf7e8; background: #294335; }
+  .app-shell .overview-topic-cell[data-intensity="2"] { background: #2f4737; }
+  .app-shell .overview-topic-cell[data-intensity="3"] { background: #395541; }
+  .app-shell .overview-topic-cell[data-intensity="4"] { background: #41624a; }
+  .app-shell .overview-topic-cell[data-intensity="5"] { background: #496e53; }
+
+  .lab-page, .lab-page :is(th,h1,h2,h3), .first-guide input::file-selector-button { color: var(--ink); }
+  .lab-page :is(.lab-intro p,dt,small), .lab-note { color: var(--quiet); }
+  .lab-page a { color: var(--pine); }
+  .lab-page input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .lab-page :is(textarea,select),
+  .first-guide :is(input:not([type=hidden]),select), .sv-editor :is(input,select) {
+    background: var(--surface-elevated); color: var(--ink); border-color: var(--border-strong);
+  }
+  .lab-page :is(.lab-form,.lab-card,.lab-results,td,th,fieldset,.lab-capability), .lab-intro, .lab-domain { border-color: var(--hair); }
+  .app-shell :is(.lab-error,.error-state,.first-error) { color: var(--error); background: #422c24; }
+  .portfolio-corr-positive, .first-guide input::file-selector-button { background: var(--surface-raised); }
+  .portfolio-corr-negative { background: #42332a; }
+  .portfolio-corr-flat { color: var(--quiet); }
+  .portfolio-page input[readonly] { background: var(--surface)!important; }
+  .al-page { --lab-pine: var(--pine); --lab-rust: var(--rust); --lab-ink: var(--ink); --lab-muted: var(--quiet); --lab-rule: var(--border-strong); --lab-light-rule: var(--hair); }
+  .al-page .al-heading h1, .al-equation, .al-fields dd { color: var(--ink); }
+  .al-heading-sub, .al-canvas-meta, .al-fields dt { color: var(--quiet); }
+  .al-page .al-error, .al-run-feedback[role=alert] { color: var(--error); }
+  .al-edges path, .al-node-box, .al-ports circle, .al-axis-lines path, .al-axis-lines .al-zero, .al-cursor > line { stroke: var(--quiet); }
+  .al-node-title, .al-tooltip text { fill: var(--ink); }
+  .al-node-snapshot .al-node-title { fill: var(--paper); }
+  .al-graph-node:hover .al-node-box, .al-tooltip rect { fill: var(--surface-elevated); }
+  .al-ticks, .al-node-detail { fill: var(--quiet); }
+  .al-page .al-run { background: #87432d; color: #fff3e9; }
+  .al-page .al-source-tag { background: var(--action-fill); }
+  body:has(.mw-page) { --paper: #171f29; --surface: #202b38; --pine: #a5c9ed; --rust: #a5c9ed; --quiet: #b1c1d2; --hair: #4f5f72; }
+  .mw-page { --mw-ink: #e5edf6; --mw-blue: #afcfee; --mw-quiet: #bdccdb; --mw-rule: #485c70; --mw-sheet: #23303e; }
+  .mw-page label, .mw-page a:hover, .mw-page summary:hover { color: var(--mw-blue); }
+  .mw-page .mw-primary { background: #2c5074; }
+  .mw-page .mw-material, .mw-page .mw-message:not(:empty), .mw-page .mw-secondary:hover { background: var(--mw-sheet); color: var(--mw-ink); }
+  .mw-page fieldset:disabled button, .mw-page button:disabled { background: var(--mw-sheet); color: var(--mw-quiet); border-color: var(--mw-rule); }
+  .mw-page .mw-message[role=alert]:not(:empty) { background: #442d29; color: var(--error); }
+}

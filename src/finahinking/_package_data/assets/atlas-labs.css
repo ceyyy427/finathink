@@ -16,7 +16,7 @@
 .al-heading { display:flex; align-items:center; gap:clamp(16px, 2.6vw, 40px); padding:clamp(5px, 1vw, 17px) 0 clamp(18px, 2vw, 30px); }
 .al-page .al-heading h1 { margin:0; color:#1a211b; font:750 clamp(40px, 4.6vw, 69px)/1.2 var(--lab-serif); letter-spacing:-.045em; }
 .al-heading-sub { border-left:1px solid var(--lab-rule); padding-left:clamp(16px, 2.5vw, 38px); font:600 clamp(23px, 2.35vw, 38px)/1.25 var(--lab-serif); color:#41483e; }
-.al-page :is(input,select,button) { min-width:0; box-shadow:none; transition:background-color .15s, border-color .15s; }
+.al-page :is(input,select,button) { min-width:0; box-shadow:none;  }
 .al-page :is(a,button,select,input,summary,[tabindex]):focus-visible { outline:2px solid var(--lab-rust); outline-offset:3px; }
 .al-page [hidden] { display:none !important; }
 .al-page a { color:var(--lab-pine); text-underline-offset:.25em; }

@@ -11,6 +11,13 @@ export function mountFactorSuite(form) {
   const csrf = form.querySelector('[name=csrf]').value;
   const discovery = root.querySelector('[data-factor-discovery]');
   if (discovery) mountFactorDiscovery(discovery);
+  const mode = form.elements.mode;
+  const optionalInputs = form.querySelectorAll('[data-panel-picker], [data-suite-contract]');
+  function showInputs() {
+    for (const section of optionalInputs) section.hidden = mode.value !== 'user';
+  }
+  mode.addEventListener('change', showInputs);
+  showInputs();
   let key; let signature;
   form.addEventListener('submit', async event => {
     event.preventDefault();

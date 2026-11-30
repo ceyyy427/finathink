@@ -3,6 +3,7 @@
 import sqlite3
 from html import escape
 from unicodedata import normalize
+from urllib.parse import urlencode
 
 from finahinking.data.snapshot_store import SnapshotStore
 
@@ -13,6 +14,12 @@ DOMAIN = {"data": "数据准备", "factor": "因子研究", "strategy": "策略�
 
 # Each row describes the public entry point and the observable evidence produced there.
 _ROWS = (
+    ("pitch", "factor", "一个研究想法如何形成 Pitch，并在五池中验证？", "一个可证伪的问题、冻结行情与当时的选择依据", "用因子引擎比较受控公式，在留出样本核对费用和反证，再按决策来源追踪远期表现。", "Pitch、因子评分、逐来源的到期与待观察记录", "规则生成与 AI 自动挖掘分别标明。", "/research/pitch"),
+    ("academic", "learning", "怎样动手复现学术研究中的动量因子？", "月度小盘和大盘赢家、输家组合收益", "按公开公式重算动量组合收益，并与所给参考序列核对。", "逐月贡献、差值和复算结果", "学术复现练习记录自己的数据范围。", "/research/practice?lesson=momentum"),
+    ("open-strategy", "strategy", "复刻一个开源均线策略，费用会改变结论吗？", "按时间排序的行情与交易费用", "重建开源策略库中的均线信号，核对信号、成交时点与净收益。", "逐期信号、费用与比较", "用所选时段的纸面数据练习。", "/research/practice?lesson=sma"),
+    ("event", "learning", "公告后有没有超过市场的收益？", "事件日期、公布时间、标的与基准行情", "对齐公告与可观察窗口，核对事件驱动实证中的市场调整收益。", "事件窗、有效观察与累计异常收益", "结果由使用的基准与事件窗决定。", "/research/practice?lesson=event"),
+    ("investor", "learning", "从牛散公开材料能验证什么？", "带来源和披露时间的材料", "逐项拆解公开行为、身份依据、可证伪假设与反证。", "牛散蒸馏证据练习、可继续研究的问题", "林园、陈小群、章盟主、赵老哥、炒股养家、冯柳可分别选择。", "/research/practice?lesson=investor"),
+    ("holdings", "learning", "机构披露的持仓变化说明了什么？", "两期有发布日期、数量与单位的持仓披露", "在当时可见的材料中比较持仓，检查单位与资料覆盖。", "数量差、时点和限制", "机构资金行为练习区分持仓变化与实际成交。", "/research/practice?lesson=holdings"),
     ("first", "data", "怎样拿到第一份报告？", "一段单标的行情或内置样例", "检查可用时间、动量和回撤，生成独立 HTML。", "报告、来源和快照指纹", "合成和用户输入分别标明。", "/start"),
     ("intake", "data", "我手上这批行情够用吗？", "带时区、币种和成交量单位的多标的 JSON", "预览每个标的的行数与日期，核对后冻结。", "覆盖表和输入指纹", "每批最多 20 个标的、5000 行日频行情。", "/research/data-intake"),
     ("csv", "data", "怎样直接使用手上的 CSV 行情表？", "带开高低收量与两个时间的 CSV 文件", "识别中英文列、映射自定义字段，核对后冻结。", "逐标的覆盖、预览凭据与行情指纹", "1.5 MB、5000 行、20 个标的，可保留未知状态。", "/research/csv-intake"),
@@ -85,8 +92,10 @@ def route(app, method, path, query, body):
             k = {"tail": "stress"}.get(r["id"], r["id"])
             if k in recent:
                 r["latest_experiment"] = "/research/notebook?ref=" + recent[k]
-            if ref and r["id"] in {"screen", "stress", "tail", "models", "forward", "benchmark", "diversification"}:
-                r["href"] += "?snapshot_ref=" + ref
+            if ref and r["id"] in {"screen", "stress", "tail", "models", "forward", "benchmark", "diversification", "pitch"}:
+                r["href"] += "?" + urlencode({"snapshot_ref": ref})
+            elif ref and r["id"] == "open-strategy":
+                r["href"] += "&" + urlencode({"snapshot_ref": ref})
     except FileNotFoundError:
         return 404, "application/json", {"error": "工作区找不到这份冻结行情。"}
     except (OSError, sqlite3.Error):
@@ -107,17 +116,19 @@ def route(app, method, path, query, body):
                 continue
             receipt = (f'<p><a href="{r["latest_experiment"]}">查看本工作区最近的实验档案</a></p>'
                        if "latest_experiment" in r else "")
-            rows.append(f'''<article class="lab-capability"><h3><a href="{r['href']}">{r['question']}</a></h3>
-<p>{r['method']}</p><dl><div><dt>需要</dt><dd>{r['inputs']}</dd></div><div><dt>可核对</dt><dd>{r['evidence']}</dd></div></dl><small>{r['scope']}</small>{receipt}</article>''')
+            rows.append(f'''<article class="lab-capability"><h3><a href="{escape(r['href'], quote=True)}">{r['question']}</a></h3>
+<p>{r['method']}</p><details><summary>所需数据与证据</summary><dl><div><dt>需要</dt><dd>{r['inputs']}</dd></div><div><dt>可核对</dt><dd>{r['evidence']}</dd></div></dl><small>{r['scope']}</small></details>{receipt}</article>''')
         if rows:
             blocks.append(f'<section class="lab-domain"><h2>{domain}</h2><div>{"".join(rows)}</div></section>')
     context_html = (f'<p class="lab-note">当前快照 · {escape(context["mode"])} · 截至 {escape(context["as_of"])}，'
                     f'共有 {context["instruments"]} 个可见标的、{context["dates"]} 个观测日、{context["visible_rows"]} 条可见记录，'
                     f'其中 {context["tradable_rows"]} 条声明未停牌。用下方入口可在同一份快照上做筛选、后验检验、组合研究或模型解释。</p>'
                     if context else "")
-    inner = f'''<article class="lab-page"><header class="lab-intro"><h1>研究能力矩阵</h1><p>从你要回答的问题出发，找到所需数据、计算入口和可以核对的证据。</p></header>
+    reset_href = "/research/capabilities" + ("?" + urlencode({"snapshot_ref": ref}) if ref else "")
+    reset = f'<a href="{reset_href}">重置</a>' if current or term else ''
+    inner = f'''<article class="lab-page"><header class="lab-intro"><h1>研究能力矩阵</h1><p>选一个你想回答的问题。想跟着例子学，可以从<a href="/research/practice">研究实作课</a>开始。</p></header>
 <form action="/research/capabilities" method="get" class="lab-form lab-filter" role="search"><input type="hidden" name="snapshot_ref" value="{escape(ref)}"><label>研究问题或关键词<input type="search" name="q" value="{term}" maxlength="80" placeholder="如：回撤、ETF、复算"></label>
-<label>研究领域<select name="domain"><option value="">全部领域</option>{options}</select></label><button>查找能力</button><a href="/research/capabilities">重置</a></form>
+<label>研究领域<select name="domain"><option value="">全部领域</option>{options}</select></label><button>查找能力</button>{reset}</form>
 <p class="lab-note" aria-live="polite">找到 {result['count']} 项，共 {result['total']} 项研究能力。</p>{context_html}
 {''.join(blocks) or '<p class="lab-card">没有匹配的研究问题。试试“权重”或“数据”，或重置研究领域。</p>'}</article>'''
     return 200, "text/html; charset=utf-8", app.render_shell(path, "研究能力矩阵", inner, styles=("/assets/research-labs.css",))

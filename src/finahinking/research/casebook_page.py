@@ -162,10 +162,11 @@ def _file_form(app, document, receipt):
             f'{_input("_csrf", app.csrf_token)}{reviewed}'
             '<p id="case-file-help">选取本机研究包或粘贴完整 JSON。文件上限 8 MiB，复核在本机使用包内行情重新计算每份结果。</p>'
             '<label hidden data-case-file-label>选择本机研究包<input type="file" accept=".json,application/json,application/vnd.finathink.case+json" data-case-file></label>'
-            '<label for="case-json">研究包 JSON</label>'
+            '<details open data-case-manual><summary>粘贴或查看研究包内容</summary><label for="case-json">研究包 JSON</label>'
             f'<textarea id="case-json" name="package" required rows="5" maxlength="{MAX_PACKAGE_BYTES}" '
-            f'spellcheck="false" aria-describedby="case-file-help">{escape(document, quote=False)}</textarea>'
+            f'spellcheck="false" aria-describedby="case-file-help">{escape(document, quote=False)}</textarea></details>'
             '<p role="status" aria-live="polite" data-case-file-status></p>'
+            '<button type="button" hidden data-case-file-undo>撤回文件选择</button>'
             f'<div class="lab-actions"><button name="action" value="verify">独立复核研究包</button>{restore}</div></form>')
 
 

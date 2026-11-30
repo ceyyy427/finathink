@@ -109,6 +109,7 @@ def test_methods_question_fields_typed_return_real_worker_report_and_readonly_of
     snapshot = replace(original, observations=tuple(replace(row, amount=row.close * row.volume, suspended=tradability, industry="fixture-industry") for row in original.observations))
     reference = service.snapshots.save(snapshot)
     page.goto(base + "/library/methods")
+    page.get_by_text("输入、来源与依赖", exact=True).first.press("Enter")
     page.locator('[data-asset-results] a').filter(has_text="带入研究问题").first.click()
     form = page.locator("[data-run-submit]")
     assert "提出可验证" in form.locator('[name="question"]').input_value()

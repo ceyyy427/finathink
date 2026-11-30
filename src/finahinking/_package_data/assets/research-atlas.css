@@ -18,10 +18,11 @@ a.button-secondary:hover,.button-secondary:hover {background:#e4e9dd;color:var(-
 .app-shell {display:flex;flex-direction:column;min-height:100dvh}
 .app-frame {order:0}
 .sidebar {order:1;position:relative;height:auto;width:auto;background:var(--surface);padding:22px 20px}
-.app-shell[data-shell-enhanced=true] .sidebar {position:fixed;inset:0 auto 0 0;width:min(348px,90vw);height:100dvh;z-index:55;visibility:hidden;transform:translateX(-101%);overflow:auto;transition:transform .16s ease}
+.app-shell[data-shell-enhanced=true] .sidebar {position:fixed;inset:0 auto 0 0;width:min(348px,90vw);height:100dvh;z-index:55;background:var(--surface);visibility:hidden;transform:translateX(-101%);overflow:auto;overscroll-behavior:contain}
 .app-shell[data-navigation-open=true] .sidebar {visibility:visible;transform:translateX(0)}
 .app-shell[data-shell-enhanced=true] .shell-close {display:grid;align-self:end;margin:0}
-.app-shell[data-shell-enhanced=true] .shell-shade:not([hidden]) {display:block;position:fixed;inset:0;z-index:54;background:#1e2b2454;border:0;border-radius:0}
+.app-shell[data-shell-enhanced=true] .shell-shade:not([hidden]) {display:block;position:fixed;inset:0;z-index:54;background:#15231c65;border:0;border-radius:0;padding:0;width:100%;visibility:hidden;opacity:0;pointer-events:none}
+.app-shell[data-navigation-open=true] .shell-shade:not([hidden]) {visibility:visible;opacity:1;pointer-events:auto}
 .sidebar .brand {display:none}
 .sidebar .nav-link {color:var(--ink);border-radius:2px}
 .sidebar .nav-link:hover,.sidebar .nav-link[aria-current=page] {color:var(--pine);background:#e7ebdf}

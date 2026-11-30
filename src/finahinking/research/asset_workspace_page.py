@@ -20,6 +20,19 @@ def safe_source_url(value):
     return value if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password else None
 
 
+def _workbench_for(skill_id):
+    if skill_id == "github-maintainer":
+        return {"href": "/research/method-check", "label": "核对本机安装资料"}
+    if skill_id.startswith("niu-san-"):
+        query = {"lesson": "investor"}
+        if skill_id != "niu-san-distillation":
+            query["person"] = skill_id.removeprefix("niu-san-")
+        return {"href": "/research/practice?" + urlencode(query), "label": "动手核对公开材料"}
+    if skill_id == "backtest-acceptance":
+        return {"href": "/research/factor-suites", "label": "检验候选与反证"}
+    return {"href": "/research/pitch", "label": "用这个方法检验一个想法"}
+
+
 class ResearchAssetWorkspace:
     def __init__(self, catalog):
         self.catalog = catalog
@@ -48,6 +61,7 @@ class ResearchAssetWorkspace:
             state = "CORRUPT" if exc.code in {"HASH_MISMATCH", "INVALID_JSON"} else "MISSING"
         return {"asset_id": skill.main_resource if kind == "methods" else "behavior-" + skill.skill_id,
             "skill_id": skill.skill_id, "kind": kind, "title": skill.name, "version": skill.version,
+            "workbench": _workbench_for(skill.skill_id),
             "tags": list(skill.tags), "availability": state, "loaded": False,
             "summary": "检查所需输入、方法边界与来源后，再带入研究。" if kind == "methods" else "公开行为研究协议；真实材料与身份置信度仍由用户提供，不是人物持仓或收益记录。",
             "required_inputs": list(skill.required_inputs), "output_types": list(skill.output_types),
@@ -153,11 +167,14 @@ def render_asset_items(items):
                   '、'.join(item["required_inputs"]) or '反例适用的研究上下文')
         state_label = '来源记录可读' if item["kind"] == "sources" else _STATES[item["availability"]]
         version_label = '提交 ' + item["version"][:12] if item["kind"] == "sources" else 'v' + item["version"]
+        action = item.get("workbench")
+        advanced = (f'<a href="{esc(enter, quote=True)}">带入研究问题</a>'
+                    if action and item["skill_id"] != "github-maintainer" else "")
         result.append(f'<article class="asset-entry"><div><h2><a href="{esc(href, quote=True)}">{esc(item["title"])}</a></h2><p>{esc(item["summary"])}</p>'
             f'<p class="field-help">{esc(version_label)} · {esc(" / ".join(item["tags"]))} · <span class="asset-state">{esc(state_label)}</span></p></div>'
             f'<details><summary>输入、来源与依赖</summary><p>所需输入：{esc(inputs)}</p>'
-            f'<p>资料状态：{esc(gaps)}</p><ul>{_source_links(item["source_resources"])}</ul></details>'
-            + (f'<a class="asset-action" href="{esc(enter, quote=True)}">带入研究问题</a>' if item["kind"] in {"methods", "behavior"} else '') + '</article>')
+            f'<p>资料状态：{esc(gaps)}</p><ul>{_source_links(item["source_resources"])}</ul>{advanced}</details>'
+            + (f'<a class="asset-action" href="{esc(action["href"], quote=True)}">{esc(action["label"])}</a>' if action else '') + '</article>')
     return "".join(result)
 
 

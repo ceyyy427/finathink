@@ -74,6 +74,12 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.2 - 2026-11-29
+
+- 研究想法可以冻结为带证据与失效条件的 Pitch，按五种决策来源分别核对后续交易日的表现。
+- 研究实作课用可替换数据练习动量因子复算、开源均线策略、公告后收益、机构披露和六个人物研究主题。
+- CSV 自动识别列名，文件选择可以撤回。研究页按任务展开输入，共用键盘反馈、颜色主题与减少动态效果设置。
+
 ## 0.4.1 - 2026-11-29
 
 - CSV 行情支持中文与自定义列映射，确认预览后生成与同内容 JSON 一致的行情快照。
