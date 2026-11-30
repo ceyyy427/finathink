@@ -2,7 +2,7 @@
 
 回到一个投资判断形成的那一天，你手里有哪些证据？Finathink 让你用当时可见的资料提出策略想法，再用后来的行情检验它。你可以在自己的电脑上研究股票和 ETF，核对每笔纸面成交与费用，把研究保存为可离线阅读的 HTML 报告。
 
-[生成首份报告](#在本机生成第一份报告) · [研究能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [下载安装包](https://github.com/ceyyy427/finathink/releases/latest)
+[首份报告](#在本机生成第一份报告) · [能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [下载安装包](https://github.com/ceyyy427/finathink/releases/latest)
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/images/momentum-replication-mobile.webp">
