@@ -1,232 +1,83 @@
-# Finathink
+# Finathink · 投研室
 
-## 本地优先的金融研究与量化策略工作台
+回到一个投资判断形成的那一天，你手里有哪些证据？Finathink 让你用当时可见的资料提出策略想法，再用后来的行情检验它。你可以在自己的电脑上研究股票和 ETF，核对每笔纸面成交与费用，把研究保存为可离线阅读的 HTML 报告。
 
-Finathink 将用户提供的数据、证据、因子、量化检验、风险检查、纸面组合和学习记录组织成一条可追溯的研究流程。运行结果保存为结构化记录和可离线打开的 HTML 报告，适合个人研究、量化学习、策略复盘和多代理协作。
+[首份报告](#在本机生成第一份报告) · [能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [下载安装包](https://github.com/ceyyy427/finathink/releases/latest)
 
-## 按问题选择研究工具
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/images/momentum-replication-mobile.webp">
+  <img src="docs/images/momentum-replication.webp" width="1000" alt="1927 年 1 月至 2026 年 9 月的动量因子复算日历。横向为年份，纵向为月份。短横、圆点和菱形分别代表与公布值相差 0、0.005 和 0.010 个百分点。">
+</picture>
 
-首页「研究能力矩阵」收录 7 个领域、32 个研究问题。导入股票和 ETF 的 CSV 或 JSON 行情，可以按动量、低波动和流动性筛选，回看排名在后续窗口的表现，也可以从筛选结果带入纸面持仓，比较基准收益、压力损失和每项资产对波动的贡献。[能力矩阵与实操指南](docs/RESEARCH_CAPABILITY_MATRIX.md)
+取 Kenneth R. French 数据库中大、小盘赢家组合的平均月收益，减去两个输家组合的平均月收益，就能重算美国市场的月度动量因子。上图的每个记号对应一个月。在这两份原表覆盖的 1,197 个月里，564 个月与公布值相同，580 个月相差 0.005 个百分点，53 个月相差 0.010 个百分点。在「研究实作课」打开「学术因子复算」，放入两份原始 ZIP，即可下载每个月的计算结果。[原始公式](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_mom_factor.html) · [原表来源与复算记录](docs/verification/research-experience-evidence.json)
 
-在「研究实作课」，可以用四组月收益重算公开的动量因子，逐笔复刻均线交叉，或从公告、机构披露和人物原始材料提出自己的问题。在「Pitch 研究与五池验证」，可以把问题交给本地规则或自己选择的模型，查看候选公式、扣费后的留出期结果，并追踪不同来源的选择在后续窗口表现如何。[实作课与五池使用说明](docs/RESEARCH_CAPABILITY_MATRIX.md#从实作课进入-pitch)
+## 在本机生成第一份报告
 
-## 研究图册
-
-从首页的「总览」「证据」「因子实验」「研究记录」可以依次追到原始价格、动量公式、实验参数和策略账本。打开一份已发布的股票、ETF 或混合策略，可按观察截止日结算，审核纸面政策提案，并在同一份冻结输入上比较两个版本。[图册与策略结算使用指南](docs/STRATEGY_SETTLEMENT_ATLAS_GUIDE.md)
-
-![本地研究图册的总览、证据溯源、因子实验和纸面净值对照](docs/images/research-atlas.webp)
-
-## 策略验证室
-
-同一策略换个时段、增加费用或收紧成交量限制，结果会怎样？从「策略验证室」打开一份已发布的账本，先冻结三个时间窗和执行假设，再逐窗查看训练选参、样本外净值和同区间基准。报告可展开到逐笔费用、滑点、资产风险贡献和原始账本指纹。[策略验证室使用指南](docs/STRATEGY_VALIDATION_GUIDE.md)
-
-![策略验证室中合成账本的三个滚动时间窗和冻结参数表单](docs/images/strategy-validation.png)
-
-## 模型与 Codex 研究台
-
-先选一份快照，查看基本面、技术、情绪、新闻、学习分析师各自能读到哪些材料，再决定哪些内容可以发给自己的模型服务。研究经理综合各角色的观察，报告逐项列出证据引用和实际调用记录。也可以把同一次研究冻结后交给 Codex，收回包含验证方法和否证条件的纸面研究方案。[研究台使用指南](docs/MODEL_CODEX_WORKBENCH_GUIDE.md)
-
-![模型与 Codex 研究台中的行情快照、角色分工与研究预览入口](docs/images/model-codex-workbench.webp)
-
-## 跨工作区复现
-
-在「研究对比」中选择一份已发表的报告，或选择已批准的学习成对复跑。导出时选择需要的已发表数据和工作流材料，再到新工作区导入并复算。回执列出普通回测、冻结因子测试、策略账本、验证窗口或学习对照各自的核对结果。学习对照会重新执行两个政策版本，保留原工作区的审批记录和报告。[研究迁移与复现指南](docs/RESEARCH_REPRODUCTION_GUIDE.md)
-
-## 研究流程
-
-```text
-用户数据连接 → 数据标准化与点时检查
-    → 五类分析师并行 → 研究经理汇总证据
-    → 受控因子提案 → 回测与 OOS 检验 → 指标、换手、衰减与排名
-    → 确定性风险检查 → 纸面组合 → 成本与滑点模拟
-    → 纸面决策卡 → HTML 报告 → as-of 学习提案
-```
-
-每个阶段都有稳定的运行 ID、输入与输出指纹、角色、状态、证据引用和 checkpoint。相同的 fixture 输入可以重放并得到稳定指纹。
-
-## 可以做什么
-
-金融事件可以进入证据链、知识理解和量化研究；策略想法可以进入因子、回测、OOS、风控和纸面组合流程。
-
-### 用户数据接入
-
-- 保存用户自己的数据 API 连接配置和字段映射。
-- 通过显式试连取得 JSON 数据，标准化为 `DataBatch`。
-- 记录数据指纹、字段质量、来源说明和 point-in-time 状态。
-- 使用环境变量或系统钥匙串引用保存凭证，凭证值不进入研究记录。
-
-### 后台研究任务
-
-- 在“研究任务”页显式获取并保存低频 OHLCV 快照，或选择已保存的快照。
-- 选择自己的兼容模型接口，授权发送角色材料；五类分析师并行研究，经理汇总观察、分歧与待验证假设。模型观察与服务器计算结果分别留档，见[模型材料研究指南](docs/PHASE6_MODEL_RESEARCH_GUIDE.md)。
-- 通过独立 supervisor 与 spawn worker 运行两观察期动量基线、含费用回测和同信号纸面风险检查。
-- 跟踪阶段进度、取消任务，并在刷新页面或重启服务后继续查看。
-- 按数据与策略指纹保存已校验的报告；历史记录、Overview 和研究对比读取同一本地库存。
-- 本地离线角色流程可直接运行，研究问题与资源预算随任务留档。
-
-### 多代理研究
-
-- 并行运行基本面、技术、情绪、新闻和学习分析师。
-- 由 `ResearchManager` 汇总带证据引用的观察，形成研究计划。
-- 每个角色都经过统一的任务、能力、状态和错误合同。
-- 支持离线研究、用户自配的兼容模型服务，以及按次授权的 Codex 研究任务。
-
-### 因子与量化
-
-- 在“因子实验”从研究问题开始，选择有公式、来源和数学复现的研究配方，提交有界窗口与成本设置。
-- 从方法、公开行为和反例资料库检索研究材料，展开检查版本、输入要求与来源，再带入研究问题。
-- 在“开源来源”检索 QUANTAXIS、DeepSeek HARNESS Quant 等七个项目，查看固定版本、许可记录和模块迁移去向，见[来源接入指南](docs/SOURCE_INTAKE_GUIDE.md)。
-- 按任务导出方法交接包，校验外部返回的类型化提案，绑定数据字段附件，沿同一后台流程建立受控因子研究。
-- 复查数据审计、语义、IC、去重、实际回测、OOS、增量价值、容量和归档九步的原始证据。
-- 在因子详情按版本查看来源声明、原式、数据时间域、本地结果、范围用途决定与反例。
-- 执行扩展式滚动验证、标签 purge/embargo、候选冻结与本地一次性最终测试；保留失败实验和多重检验记录。
-- 按实际样本、成本和方法分组比较，展示预先声明阈值下的相邻参数平台，重启后继续查看同一研究历史。
-- 将自然语言假设映射到固定 DSL 模板和受控因子提案。
-- 进行训练、验证、隐藏 OOS、冻结和一次性测试。
-- 计算 IC、ICIR、换手、多周期衰减并按确定性指标排名。
-- 记录来源、许可证、PIT 语义、字段依赖、版本和研究指纹，生成待人工准入的提案。
-- 使用内部确定性量化网关执行回测和风险指标计算。
-
-### 多资产时点面板
-
-- 按九类字段合同接收量价、股票池、公司行为、财务修订、行业、机构汇总、事件、ETF和宏观资料。
-- 逐时点核对数据可用性、币种、日历和规则，保留来源、修订选择及缺失诊断。
-- 用24个受控时序、截面和组内算子计算研究序列，明确窗口、单位、并列值与缺失值含义。
-- 保存训练拟合版本，通过通用API和持久化快照复现结果，见[时点面板与研究算子指南](docs/PANEL_RESEARCH_GUIDE.md)。
-
-### 十类因子定义库
-
-- 按十个家族检索162张固定来源卡与80个独立公式，覆盖价量、财务、行业、融资事件和ETF宏观研究。
-- 查看中文解释、字段与单位、数值样例、反例和固定提交出处，区分来源记录、计算定义与研究证据。
-- 从因子详情显式提交自己的面板数据，复用后台worker、验证、冻结测试和离线报告。
-- 同式别名与窗口变体合并计数，旧因子与审核记录继续按原版本读取，见[因子定义库指南](docs/FACTOR_LIBRARY_GUIDE.md)。
-
-### 因子检验与稳健性评分
-
-- 在运行前登记候选、试验家族、数据与成本，按每批最多24项提交后台研究。
-- 查看截面IC/ICIR、滞后分层收益、单调性、换手、成本敏感性、衰减、分组稳定性、容量及信号增量。
-- 分别保留通过、阈值不符、数据不足和执行失败；冻结候选后显式读取最终测试，追踪全部尝试与多重检验。
-- 通过22个反例与13项独立指标对照核对研究口径，使用固定64×756合成样例复跑工程流程，见[因子检验指南](docs/FACTOR_VALIDATION_GUIDE.md)。
-
-### 策略、风险与纸面账本
-
-- 用 12 个冻结模板研究等权、价量、基本面、ETF、状态调仓、事件和配对策略。
-- 股票与 ETF 共用现金、持仓、费用、公司行动、订单拒绝和结算记录。12 条风险规则保留触发依据与数据缺口。
-- 记录五类来源与三个研究阶段，按 1／5／20／60 个观察点跟踪冻结样本。ETF 映射核对同窗口收益、流动性和持仓披露。详见[策略与研究池指南](docs/STRATEGY_TEMPLATE_GUIDE.md)。
-
-### 中文量化知识与学习路径
-
-- 检索80个中文规范词条，按8个主题域、内容类型、主张类型和固定来源筛选。
-- 通过12条学习路径阅读概念、公式、前置知识、48个手算示例和80条误区解释。
-- 展开固定版本的源码出处、行号与计算口径，核对指标同名实现之间的差异。
-- 把知识版本、字段要求、方法与来源带入研究准备，选择自己的数据后继续研究。
-- 保留原有课程、精讲和个人自测入口，支持离线检索、键盘操作与公开JSON导出，见[知识库指南](docs/QUANT_KNOWLEDGE_GUIDE.md)。
-
-### 风险、组合与纸面交易
-
-- 同一快照与政策贯穿行业/信号暴露、历史 CVaR、压力情景、约束配置和离线报告。
-- 逐条展示约束对权重与保留现金的影响，以及策略、成本、风险缩放的路径差额。
-- 在下一观察核对停牌与执行容量，区分计划、待执行、部分成交和已归档的纸面成交。
-- 检查 PIT、流动性、集中度、回撤和压力情景。
-- 按用户约束生成 long-only 纸面组合和权重。
-- 模拟费用、滑点、现金变化和纸面成交台账。
-- 风险、组合或量化阶段未通过时，决策卡保持不可执行状态。
-
-### 队列、恢复与学习
-
-- 本地持久化队列支持幂等、租约、重试、退避、取消和崩溃恢复。
-- Worker 使用 checkpoint 和资源限制恢复长任务。
-- 结算后的纸面事件可以生成因子权重、风险规则和注册表更新提案。
-- 学习提案保留 as-of、结算指纹和证据引用，并经过显式准入记录。
-- 在复盘页查看固定观察期的纸面结果、因子衰减与修改预览，显式批准或拒绝提案。
-- 批准创建新配置版本，按所选版本复跑或选择旧版本比较；保留原报告、父版本和回溯标识。
-
-### HTML 报告与研究界面
-
-- 使用统一蓝白工作台，桌面与移动宽度均可通过键盘操作和可见焦点访问研究内容。
-- 生成自包含的多阶段 HTML 报告、manifest 和 activity 记录。
-- 因子报告将冻结方法清单、公式、数据附件、政策、九步结果与实际账本读数放入同一离线文件。
-- 图形与表格读取同一份计算结果；报告保留原生成版本、校验指纹和创建时间。
-- 报告包含分析师、证据、研究、量化、风险、纸面决策和学习状态。
-- 状态墙提供阶段、角色、重试、checkpoint、工具摘要和 manifest 指纹。
-- 可比较多次实验的输入、指标和限制，并保留离线无 JavaScript 阅读能力。
-- 中文导航与首次使用引导，提供研究问题模板、数据/模型准备状态、中文异常恢复提示和服务器耗时预算。
-- 历史任务分页查询；完整研究状态可在关闭应用后私密备份、校验并恢复到新目录，另有可分享的脱敏诊断。
-
-## 快速开始
-
-使用 macOS 或 Linux 可以直接安装发布页的 wheel，访问「第一份研究报告」，选择离线示例、行情 JSON 或自己的数据接口。从网页下载的 HTML 可离线阅读。[发布包安装、升级与首跑指南](docs/INSTALL_FIRST_REPORT.md)
-
-从源码启动需要 Python 3.11 或更高版本。
+在 macOS 或 Linux 上准备 Python 3.11 或更高版本。从发布页下载以 `.whl` 结尾的安装包，放进一个新文件夹，在该文件夹打开终端。[获取安装包](https://github.com/ceyyy427/finathink/releases/latest)
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install .
-finathink --offline --db .local-state/app.sqlite3 --port 8765
+python -m pip install ./finathink-*.whl
+finathink --offline --db ./workspace/app.sqlite3 --port 8765
 ```
 
-打开：
+保持终端运行，打开「第一份研究报告」，点「准备内置样例」。核对标的与日期，再点「生成离线报告」。完成后选择「下载独立 HTML」，关闭服务后仍能阅读。下次用同一路径启动，就能找回这份研究。[打开本机首份报告](http://127.0.0.1:8765/start) · [Windows 与源码安装](docs/QUICKSTART.md) · [升级和备份](docs/INSTALL_FIRST_REPORT.md)
 
-- 第一份研究报告：<http://127.0.0.1:8765/start>
-- 首页：<http://127.0.0.1:8765/>
-- 后台研究任务：<http://127.0.0.1:8765/research/jobs>
-- 因子实验：<http://127.0.0.1:8765/research/experiments>
-- 因子定义库：<http://127.0.0.1:8765/research/factor-library>
-- 因子检验：<http://127.0.0.1:8765/research/factor-suites>
-- 复盘与学习：<http://127.0.0.1:8765/research/learning>
-- 本地任务维护：<http://127.0.0.1:8765/research/maintenance>
-- 研究工作区：<http://127.0.0.1:8765/research>
-- 方法资料库：<http://127.0.0.1:8765/library/methods>
-- 公开行为档案：<http://127.0.0.1:8765/library/behavior>
-- 反例与教训：<http://127.0.0.1:8765/library/lessons>
-- 量化研究工作台：<http://127.0.0.1:8765/research/workbench> · [研究路径与来源审阅](docs/QUANT_KNOWLEDGE_GUIDE.md)
-- 因子策略工作台：<http://127.0.0.1:8765/workbench>
-- Provider 设置：<http://127.0.0.1:8765/settings/providers>
+## 从两份年报开始
 
-首次体验从「第一份研究报告」开始。选择数据、核对标的和日期，提交后可在同一页打开或下载报告。
+在「研究实作课」的「机构持仓与资金」中选择「用两份年报核对持股变化」。海康威视的两份年报披露，高毅邻山 1 号远望基金的期末持股从 **427,000,000 股**变为 **385,950,050 股**，减少 **41,049,950 股**。两张股东表能回答持股数量变了多少，现金净流量一栏则保留为空。[2023 年报第 148 页](https://static.cninfo.com.cn/finalpage/2024-04-20/1219703072.PDF#page=148) · [2024 年报第 146 页](https://static.cninfo.com.cn/finalpage/2025-04-19/1223153152.PDF#page=146)
 
-Windows 安装、自有 API 配置、异常处理与备份恢复见[中文快速开始](docs/QUICKSTART.md)。低频数据准备、任务接口与验收说明见[本地研究闭环指南](docs/PHASE5_LOCAL_RESEARCH_GUIDE.md)。
+点「带着问题进入 Pitch」，原始证据随问题一起保留。你可以用本地规则或自己的模型提出候选公式，在训练期选定后，再看它在留出期扣除费用后的表现。若手头只有价格，而问题需要持仓披露，报告会指出还缺哪类证据。[研究实作与 Pitch 指南](docs/RESEARCH_CAPABILITY_MATRIX.md#从实作课进入-pitch)
 
-研究配方、滚动验证、可比条件和风险执行口径见[量化实验与稳健性验证指南](docs/PHASE7_QUANT_RESEARCH_GUIDE.md)。
+远期观察保留五种入选来源，分别是自动 Pitch、机器强因子、人工选择、AI 方法精选和牛散公开方法。名单冻结后，在第 1、5、20、60 个观察点回看入选依据与后续结果。未到期的窗口会继续等待，同一只标的的多个入选理由也能一起核对。[策略与研究池](docs/STRATEGY_TEMPLATE_GUIDE.md)
 
-复盘观察期、提案审批、配置版本和复跑操作见[复盘与学习审核指南](docs/PHASE8_LEARNING_REVIEW_GUIDE.md)。样本评估会核对分离的结算窗口、反例与不确定性；批准后可在同一份数据上成对比较父版本与新版本。队列、阶段耗时、存储与历史分页见[样本评估和本地维护指南](docs/LEARNING_RELIABILITY_MAINTENANCE_GUIDE.md)。
+<details>
+<summary>展开自动 Pitch 的因子检验流程</summary>
 
-## 仓库结构
-
-```text
-src/finahinking/        Python 核心包、研究编排、量化与报告引擎
-frontend/               研究图表、工作台和交互界面
-fixtures/               可复现的样例与测试数据
-tests/                  单元、集成、契约和产品流程测试
-docs/                   架构、研究指南、数据适配器与验证文档
-site/                   静态产品入口与前端构建资源
-.github/                CI、安全和自动化配置
+```mermaid
+flowchart TD
+    evidence["资料与可用日期"] --> train["训练期挑选候选公式"]
+    train --> test["固定公式，在留出期核对扣费表现"]
+    test -->|符合入选条件| follow["冻结入选依据，逐期观察"]
+    test -->|出现反证或资料不足| review["归档原因，供下次研究核对"]
+    classDef source fill:#e8eff6,stroke:#526879,color:#172e3d
+    classDef experiment fill:#e1f3ef,stroke:#46766e,color:#153c35
+    classDef observed fill:#e7f1de,stroke:#647849,color:#253a16
+    classDef reviewable fill:#faecd8,stroke:#956c39,color:#4d3417
+    class evidence source
+    class train,test experiment
+    class follow observed
+    class review reviewable
 ```
 
-## 研究文档
+</details>
 
-- [从自己的数据到第一份研究报告](docs/RESEARCH_FIRST_RUN_GUIDE.md)
-- [方法、因子与离线报告指南](docs/PHASE15_RESEARCH_WORKSPACE_GUIDE.md)
-- [当前研究能力与验收](docs/FINATHINK_CAPABILITY_ASSESSMENT_2026-10-27.md)
-- [快速开始](docs/QUICKSTART.md)
-- [Factor Strategy Workbench 指南](docs/FACTOR_STRATEGY_WORKBENCH_GUIDE.md)
-- [Factor Strategy Workbench 验证记录](docs/FACTOR_STRATEGY_WORKBENCH_VALIDATION.md)
-- [研究代理指南](docs/RESEARCH_AGENT_GUIDE.md)
-- [策略研究指南](docs/STRATEGY_RESEARCH_GUIDE.md)
-- [用户数据 API 指南](docs/USER_DATA_API_GUIDE.md)
-- [接口与研究质量指南](docs/INTERFACE_QUALITY_GUIDE.md)
-- [研究差异、迁移与量化证据指南](docs/RESEARCH_REPRODUCTION_GUIDE.md)
-- [研究运行时指南](docs/RESEARCH_RUNTIME_GUIDE.md)
-- [自主研究运行时发布清单](docs/RESEARCH_RUNTIME_RELEASE_CHECKLIST.md)
-- [研究能力最终报告](docs/RESEARCH_CAPABILITY_FINAL_REPORT.md)
+## 选择你的研究问题
 
-## 开发检查
+首页的能力矩阵收录了 **7 个领域、32 个研究问题**。如果手里已有数据，可以从 CSV、JSON 或自己的 API 接入。导入 CSV 时，系统会识别标准列，把有歧义的必需字段留给你确认。[能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [用户数据接口](docs/USER_DATA_API_GUIDE.md)
 
-```bash
-python3 scripts/validate_governance.py .
-PYTHONPATH=src python3 -m pytest -q
-python3 -m ruff check src tests scripts
-python3 -m pip check
-git diff --check
-```
+| 研究问题 | 可以核对的证据 |
+| --- | --- |
+| 一个因子换段行情还成立吗？ | 从 10 个家族的 80 个独立公式中选题，检查来源、换手、衰减、样本外表现和失败记录。[因子定义库](docs/FACTOR_LIBRARY_GUIDE.md) · [稳健性评分卡](docs/FACTOR_VALIDATION_GUIDE.md) |
+| 扣掉费用后，策略还剩多少收益？ | 在同一段行情比较策略与基准，沿股票和 ETF 的纸面账本查到成交、滑点和费用。[策略验证室](docs/STRATEGY_VALIDATION_GUIDE.md) |
+| 组合的风险集中在哪里？ | 带入已有持仓，查看各项资产对波动的贡献，再比较市场冲击下的损失。[组合风险实作](docs/RESEARCH_CAPABILITY_MATRIX.md#从持仓到相对收益与波动贡献) |
+| 一则金融事件或一条人物线索能说明什么？ | 对齐公告时间与行情，区分隔夜跳空和公告后的价格变化。研究人物时可以逐条核对署名原件、席位记录和转述。[事件与人物实作](docs/RESEARCH_CAPABILITY_MATRIX.md#从实作课进入-pitch) |
+| 几位分析师为什么得出不同判断？ | 基本面、技术、情绪、新闻、学习五类分析师分别引用材料，研究经理汇总分歧。接入自己的模型或 Codex 时，可以先预览本次材料。[模型与 Codex 研究台](docs/MODEL_CODEX_WORKBENCH_GUIDE.md) |
+| 换台电脑，能算回同一个结果吗？ | 打包冻结数据、公式与附件，在干净工作区复算，逐项对照原报告和差异。[跨工作区复现](docs/RESEARCH_REPRODUCTION_GUIDE.md) |
+
+## 看一份研究怎样留下记录
+
+![Finathink 的四个研究视图。总览定位实验，证据页追到原始行情，因子页展示动量公式，复盘页对照纸面策略与基准。](docs/images/research-atlas.webp)
+
+从「证据」查看一条收盘价何时可用，在「因子实验」对照公式和计算窗口，再到「研究记录」逐日核对纸面净值。图中为内置示例。自己的实验会保留数据快照、参数和报告，方便日后回到同一次计算。[研究图册与账本复盘](docs/STRATEGY_SETTLEMENT_ATLAS_GUIDE.md)
+
+<details>
+<summary>更多研究指南与项目资料</summary>
+
+- **量化学习**。从 12 条中文学习路径选择主题，用手算例题、公式和反例检查理解。[中文量化知识库](docs/QUANT_KNOWLEDGE_GUIDE.md) · [开源方法与出处](docs/SOURCE_INTAKE_GUIDE.md)
+- **因子策略工作台**。从数据时点、因子和信号查到仓位、风控与纸面执行。[工作台指南](docs/FACTOR_STRATEGY_WORKBENCH_GUIDE.md) · [验证记录](docs/FACTOR_STRATEGY_WORKBENCH_VALIDATION.md)
+- **复盘与学习审核**。用已结算结果提出修改，在同一份输入上复跑原版本和新版本。[复盘与版本对照](docs/PHASE8_LEARNING_REVIEW_GUIDE.md)
+- **参与金融研究工具开发**。查阅数据字段约定、后台任务恢复机制和项目贡献流程。[时点面板与算子](docs/PANEL_RESEARCH_GUIDE.md) · [研究运行时](docs/RESEARCH_RUNTIME_GUIDE.md) · [贡献指南](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+
+</details>
