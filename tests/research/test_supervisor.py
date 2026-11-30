@@ -103,20 +103,24 @@ def test_supervisor_bounds_concurrency_and_claims_atomically(tmp_path) -> None:
     queue = JobQueue(path)
     records = [queue.enqueue(_task(name), f"idem-{name}") for name in ("one", "two")]
     supervisor = ResearchSupervisor(path, registry=_registry("slow", stage_slow), worker_id="supervisor-a", max_concurrency=1, poll_interval=0.01)
-    assert supervisor.run_once() == 0
-    assert supervisor.active_count == 1
-    # A second supervisor cannot claim the already running job.
     competing = ResearchSupervisor(path, registry=_registry("slow", stage_slow), worker_id="supervisor-b", max_concurrency=1)
-    assert competing.run_once() == 0
-    assert competing.active_count == 1 or competing.active_count == 0
-    while supervisor.active_count:
-        supervisor.run_once()
-        time.sleep(0.01)
-    assert queue.get(records[0].job_id).status is JobStatus.COMPLETED
-    while competing.active_count:
-        competing.run_once()
-        time.sleep(0.01)
-    assert all(queue.get(record.job_id).status is JobStatus.COMPLETED for record in records)
+    try:
+        supervisor.start()
+        competing.start()
+        deadline = time.monotonic() + 30
+        while True:
+            assert supervisor.active_count <= 1 and competing.active_count <= 1
+            jobs = [queue.get(record.job_id) for record in records]
+            if all(job.status is JobStatus.COMPLETED for job in jobs):
+                break
+            assert time.monotonic() < deadline, [(job.status, job.attempts) for job in jobs]
+            time.sleep(0.01)
+        # An idle supervisor may be between claims. The durable attempt and
+        # published result identify what happened to each job.
+        assert all(job.attempts == 1 and job.result_ref == f"artifact:{job.job_id}" for job in jobs)
+    finally:
+        supervisor.stop()
+        competing.stop()
 
 
 def test_supervisor_recovers_expired_orphan(tmp_path) -> None:
