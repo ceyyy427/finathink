@@ -158,6 +158,19 @@ def recent_experiments(app, page=1, size=20):
             for ref, kind, created in rows[:size]], len(rows) > size
 
 
+def benchmark_choices(app):
+    path = _database(app)
+    if not path.exists():
+        return []
+    with _open_read(path) as db:
+        rows = db.execute("""SELECT ref, json_extract(payload,'$.inputs.benchmark'),
+            json_extract(payload,'$.result.coverage.last_return_end'),
+            json_extract(payload,'$.result.coverage.return_intervals') FROM experiments
+            WHERE scope=? AND kind='benchmark' ORDER BY created DESC,ref LIMIT 6""", (_scope(app),)).fetchall()
+    return [{"ref": require_ref(ref), "label": f"{symbol} · {end or '尚无共同报价'} · {count} 期 · {ref[:8]}"}
+            for ref, symbol, end, count in rows]
+
+
 def latest_by_kind(app):
     path = _database(app)
     if not path.exists():

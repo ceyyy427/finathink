@@ -14,6 +14,7 @@ WORKBENCHES = {"capabilities": ("capability_matrix", "研究能力矩阵"),
                "casebook": ("casebook_routes", "研究包复核"),
                "pitch": ("pitch_routes", "Pitch 研究与五池验证"),
                "practice": ("practice_routes", "研究实作课"),
+               "return-evidence": ("return_evidence_routes", "收益证据实验室"),
                "method-check": ("method_integrity", "方法资料检查"),
                "notebook": ("lab_notebook_routes", "研究实验档案")}
 PAGES = {"/research/" + name: label for name, (_, label) in WORKBENCHES.items()}

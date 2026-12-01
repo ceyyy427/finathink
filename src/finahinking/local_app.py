@@ -2976,6 +2976,7 @@ class _Handler(BaseHTTPRequestHandler):
         redirects = (r"/research/strategy-validation\?(?:study|source_job)=[A-Za-z0-9_-]+",
                      r"/research/data-intake\?ref=[a-f0-9]{64}",
                      r"/research/practice\?ref=[a-f0-9]{64}#practice-result",
+                     r"/research/return-evidence\?ref=[a-f0-9]{64}#return-results",
                      r"/research/pitch\?ref=[a-f0-9]{64}#pitch-results")
         if status == 303 and isinstance(payload, str) and any(re.fullmatch(pattern, payload) for pattern in redirects):
             self.send_header("Location", payload)
@@ -3035,6 +3036,12 @@ class _Handler(BaseHTTPRequestHandler):
         if request_path in {"/research/practice", "/api/research/practice"}:
             # Two French Library files, each up to 650 kB, plus native form encoding.
             body_limit = 3 * (2 * 650_000) + 65536
+        if request_path in {"/research/return-evidence", "/api/research/return-evidence",
+                            "/research/return-evidence/verify", "/api/research/return-evidence/verify",
+                            "/research/return-evidence/restore", "/api/research/return-evidence/restore"}:
+            from .research.return_evidence import MAX_BYTES
+
+            body_limit = (3 if request_path.startswith("/research/") else 1) * MAX_BYTES + 65536
         if request_path in {"/research/casebook", "/api/research/casebook/verify", "/api/research/casebook/restore"}:
             from .research.casebook import MAX_PACKAGE_BYTES
 
@@ -3075,7 +3082,9 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             try:
                 if request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
-                                    "/api/research/casebook/export"}:
+                                    "/api/research/casebook/export", "/api/research/return-evidence",
+                                    "/api/research/return-evidence/verify", "/api/research/return-evidence/restore",
+                                    "/api/research/return-evidence/rerun"}:
                     from .research.casebook_format import parse_json
 
                     body = parse_json((raw or b"{}").decode("utf-8"))
@@ -3091,7 +3100,11 @@ class _Handler(BaseHTTPRequestHandler):
                 # when Bearer/no-auth was selected. Keep JSON API validation strict.
                 body.pop("auth_header", None)
             snapshot_view = parse_qs(parsed.query) if parsed.path.rstrip("/") in {
-                "/api/research/snapshots/sample", "/api/research/snapshots/capture"
+                "/api/research/snapshots/sample", "/api/research/snapshots/capture",
+                "/research/return-evidence", "/api/research/return-evidence",
+                "/research/return-evidence/verify", "/api/research/return-evidence/verify",
+                "/research/return-evidence/restore", "/api/research/return-evidence/restore",
+                "/research/return-evidence/rerun", "/api/research/return-evidence/rerun",
             } else None
             status, response_type, payload = self._application().route("POST", parsed.path, query=snapshot_view, body=body)
             if content_type == "application/x-www-form-urlencoded" and response_type == "application/json":

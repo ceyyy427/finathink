@@ -1,6 +1,6 @@
 # 从研究问题选择工具
 
-在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 32 个问题。用“五池”“事件”“ETF”“成本”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
+在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 35 个问题。用“五池”“事件”“ETF”“成本”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
 
 | 我想做什么 | 可以获得什么 | 在应用中打开 |
 | --- | --- | --- |
@@ -69,6 +69,10 @@
 
 本次实测用两份 French 原始 ZIP 对齐了 1927 年 1 月至 2026 年 9 月的 1,197 个月，逐月最大差为 0.01 个百分点。均线课还用同一组 75 根合成日线与 Backtrader 1.9.78.123 对照，两次交叉及其下一开盘的纸面成交日期、方向、价格均一致。公开原文件指纹、算例数字和浏览器实测条件可逐项核对。[验证记录](verification/research-experience-evidence.json)
 
+## 从收益比较到统计证据
+
+在自选基准实验点「检验跑赢基准的证据」，或在动量实作点「检验赢家组合的收益与风险」。两处都能沿用原有收益。也可直接在「收益证据实验室」导入组合收益表，补充同频因子。报告将收益差的两种区间、因子敞口与留出期误差、逐期损失越界检验放在同一份可下载的档案中。公开月表的算例附有独立核算结果。[方法、入口与实证](RETURN_EVIDENCE_LAB.md)
+
 ## 比较两次研究
 
 在「研究实验档案」打开筛选或压力结果，选择第二份档案或输入其完整指纹。结果按证券代码匹配，名次变化不会错配。输入差异和计算结果分别列出。相同方法、快照和研究时点下，会显示“后者减前者”的可比差额。
@@ -99,6 +103,9 @@ ollama serve
 | 预览材料，发起显式模型调用 | `GET /api/research/model-access`、`POST /api/research/model-access/run` |
 | 查询、对比与复算档案 | `GET /api/research/notebook?ref=…&compare=…`、`POST /api/research/notebook/replay` |
 | 演算并回看一份实作 | `POST /api/research/practice`、`GET /api/research/practice?ref=…` |
+| 计算收益证据并复核导出档案 | `POST /api/research/return-evidence`、`POST /api/research/return-evidence/verify` |
+| 在新工作区保存复核一致的档案，再用同份收益换模型或窗口 | `POST /api/research/return-evidence/restore`、`POST /api/research/return-evidence/rerun` |
+| 下载收益证据与离线报告 | `GET /api/research/return-evidence?ref=…`、`GET /api/research/return-evidence/report?ref=…` |
 | 冻结 Pitch 并观察到期结果 | `POST /api/research/pitch`、`POST /api/research/pitch/observe` |
 | 核对本机方法资料 | `GET /api/research/method-check` |
 

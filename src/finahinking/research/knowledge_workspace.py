@@ -117,6 +117,16 @@ def preparation_panel(index, item_id, *, continuation=True):
 
 
 def detail_page(index, item):
+    practice = {
+        "confidence-interval": ("uncertainty", "用自己的收益估计两套区间"),
+        "autocorrelation": ("uncertainty", "验证持续性怎样影响收益区间"),
+        "regression": ("attribution", "估计组合的因子贡献"),
+        "beta": ("attribution", "核对组合的市场与风格敞口"),
+        "value-at-risk": ("tail", "逐期核对风险阈值与实际损失"),
+        "expected-shortfall": ("tail", "对照尾部均值与实际越界记录"),
+    }.get(item["canonical_id"])
+    experiment = (f' · <a href="/research/return-evidence#{practice[0]}">{practice[1]}</a>'
+                  if practice else "")
     prerequisites = ''.join(f'<li>{_link(index.resolve(key))}</li>' for key in item['prerequisites']) or '<li>可以从本词条开始。</li>'
     formulas = ''.join(f'<div class="knowledge-formula"><pre>{esc(f["expression"])}</pre><p>{esc(f["meaning"])}</p></div>' for f in item['formulas'])
     examples = ''.join(f'<details><summary>{esc(e["title"])}</summary><p>{esc(e["derivation"])}</p><p>独立预期：<code>{esc(json.dumps(e["expected"], ensure_ascii=False))}</code></p><pre>{esc(json.dumps(e["inputs"], ensure_ascii=False, indent=2))}</pre></details>' for e in item['examples'])
@@ -127,7 +137,7 @@ def detail_page(index, item):
             f'<section><h2>先理解它</h2><p>{esc(item["explanation"])}</p></section><section><h2>公式与口径</h2>{formulas}</section>'
             f'<section><h2>适用条件</h2><ul>{"".join(f"<li>{esc(a)}</li>" for a in item["assumptions"])}</ul><p>需要字段：<code>{esc(" · ".join(item["required_fields"]))}</code></p></section>'
             f'<section><h2>用一个例子核对</h2><p>{esc(item["example_text"])}</p>{examples}</section><section><h2>容易误解的地方</h2>{misconceptions}</section>'
-            f'<section><h2>带入研究</h2><p>{esc(item["application"])}</p><a class="button-secondary" href="/knowledge/prepare?item={esc(item["canonical_id"])}">检查研究所需数据</a></section>'
+            f'<section><h2>带入研究</h2><p>{esc(item["application"])}</p><a class="button-secondary" href="/knowledge/prepare?item={esc(item["canonical_id"])}">检查研究所需数据</a>{experiment}</section>'
             f'<details><summary>前置知识</summary><ul>{prerequisites}</ul></details><details><summary>来源、代码与版本</summary>{source_list(item)}<p>规范ID：{esc(item["canonical_id"])} · 版本 {esc(item["version"])}</p><code>{esc(index.fingerprint)}</code></details>'
             + (f'<details><summary>保留的原有学习入口</summary><ul>{legacy}</ul></details>' if legacy else '') + '</article>')
 

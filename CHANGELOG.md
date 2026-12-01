@@ -74,6 +74,12 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.3 - 2026-11-30
+
+- 收益证据实验支持用同一份组合收益表估计相对基准收益的不确定性、逐项核对因子贡献，并按历史窗口回测尾部损失。
+- 因子表报告全样本敞口、稳健标准误和固定早期系数的留出误差。公开 French 组合的 300 个月结果已用 statsmodels 独立复算。[因子方法与参考数值](docs/research/return-attribution-method.md)
+- 收益研究可保存后重新打开，导出的研究记录可在另一工作区逐项复核。
+
 ## 0.4.2 - 2026-11-29
 
 - 研究想法可以冻结为带证据与失效条件的 Pitch，按五种决策来源分别核对后续交易日的表现。

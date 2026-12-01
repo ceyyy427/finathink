@@ -42,10 +42,11 @@ jobs:
         run: |
           rm -rf dist
           python -m pip wheel --no-deps --wheel-dir dist .
-          python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" --examples-output dist/finathink-phase33-examples.zip
+          python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" --examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json
           git archive --format=tar.gz --output="dist/finathink-${GITHUB_REF_NAME}.tar.gz" "$GITHUB_SHA"
           cp docs/verification/phase34-codex-synthetic.json dist/finathink-codex-synthetic-receipt.json
-          cp docs/verification/research-experience-model-access.json dist/finathink-model-access-receipts.json
+          cp docs/verification/return-evidence-model-access.json dist/finathink-model-access-receipts.json
+          cp docs/verification/return-evidence-public.json dist/finathink-return-evidence-public.json
           (cd dist && sha256sum -- ./*.whl ./*.tar.gz ./*.zip ./*.json > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

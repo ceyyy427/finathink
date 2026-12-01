@@ -55,12 +55,13 @@ flowchart TD
 
 ## 选择你的研究问题
 
-首页的能力矩阵收录了 **7 个领域、32 个研究问题**。如果手里已有数据，可以从 CSV、JSON 或自己的 API 接入。导入 CSV 时，系统会识别标准列，把有歧义的必需字段留给你确认。[能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [用户数据接口](docs/USER_DATA_API_GUIDE.md)
+首页的能力矩阵收录了 **7 个领域、35 个研究问题**。如果手里已有数据，可以从 CSV、JSON 或自己的 API 接入。导入 CSV 时，系统会识别标准列，把有歧义的必需字段留给你确认。[能力矩阵](docs/RESEARCH_CAPABILITY_MATRIX.md) · [用户数据接口](docs/USER_DATA_API_GUIDE.md)
 
 | 研究问题 | 可以核对的证据 |
 | --- | --- |
 | 一个因子换段行情还成立吗？ | 从 10 个家族的 80 个独立公式中选题，检查来源、换手、衰减、样本外表现和失败记录。[因子定义库](docs/FACTOR_LIBRARY_GUIDE.md) · [稳健性评分卡](docs/FACTOR_VALIDATION_GUIDE.md) |
 | 扣掉费用后，策略还剩多少收益？ | 在同一段行情比较策略与基准，沿股票和 ETF 的纸面账本查到成交、滑点和费用。[策略验证室](docs/STRATEGY_VALIDATION_GUIDE.md) |
+| 跑赢基准，证据有多强？ | 给同一段超额收益计算两种置信区间，用市场、规模和价值等因子解释组合收益，再逐月核对损失是否突破当时估计的阈值。[收益证据实验室与真实月表](docs/RETURN_EVIDENCE_LAB.md) |
 | 组合的风险集中在哪里？ | 带入已有持仓，查看各项资产对波动的贡献，再比较市场冲击下的损失。[组合风险实作](docs/RESEARCH_CAPABILITY_MATRIX.md#从持仓到相对收益与波动贡献) |
 | 一则金融事件或一条人物线索能说明什么？ | 对齐公告时间与行情，区分隔夜跳空和公告后的价格变化。研究人物时可以逐条核对署名原件、席位记录和转述。[事件与人物实作](docs/RESEARCH_CAPABILITY_MATRIX.md#从实作课进入-pitch) |
 | 几位分析师为什么得出不同判断？ | 基本面、技术、情绪、新闻、学习五类分析师分别引用材料，研究经理汇总分歧。接入自己的模型或 Codex 时，可以先预览本次材料。[模型与 Codex 研究台](docs/MODEL_CODEX_WORKBENCH_GUIDE.md) |

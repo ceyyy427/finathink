@@ -9,6 +9,7 @@ ASSETS = {"workspace-states.css": "text/css; charset=utf-8", "research-atlas.css
           "research-labs.css": "text/css; charset=utf-8", "research-labs.js": "text/javascript; charset=utf-8",
           "casebook.js": "text/javascript; charset=utf-8",
           "practice-import.js": "text/javascript; charset=utf-8",
+          "return-evidence.js": "text/javascript; charset=utf-8",
           "first-report.css": "text/css; charset=utf-8",
           "model-workbench.css": "text/css; charset=utf-8", "strategy-validation.css": "text/css; charset=utf-8", "research-serif.woff2": "font/woff2"}
 

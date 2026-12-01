@@ -54,6 +54,20 @@ def read_practice(app, ref):
     return {**item, "practice_ref": ref}
 
 
+def momentum_choices(app):
+    path, scope = _location(app)
+    if not path.exists():
+        return []
+    with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute("""SELECT ref, json_extract(payload,'$.source'),
+            json_extract(payload,'$.result.rows[0].month'), json_extract(payload,'$.result.rows[#-1].month')
+            FROM practices WHERE scope=? AND json_extract(payload,'$.lesson')='momentum'
+            ORDER BY stored_at DESC,ref LIMIT 6""", (scope,)).fetchall()
+    labels = {"sample": "合成练习", "library": "French 原表", "custom": "自带收益"}
+    return [{"ref": require_ref(ref), "label": f"{labels.get(source, '动量实作')} · {first} 至 {last} · {ref[:8]}"}
+            for ref, source, first, last in rows]
+
+
 def recent_practice(app):
     db, scope = _location(app)
     if not db.exists():

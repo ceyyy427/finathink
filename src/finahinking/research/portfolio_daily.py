@@ -3,7 +3,7 @@
 import math
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_EVEN, Context, Decimal
 from itertools import pairwise
 
@@ -113,7 +113,7 @@ def balanced_weights(clean):
     return weights, cash
 
 
-def quote_calendar(snapshot, instruments, cutoff, *, snapshot_calendar):
+def _quote_calendar(snapshot, instruments, cutoff, *, snapshot_calendar):
     """Build the visible UTC calendar before intersecting tradable prices."""
     marks = defaultdict(dict)
     for row in snapshot.observations:
@@ -139,7 +139,12 @@ def quote_calendar(snapshot, instruments, cutoff, *, snapshot_calendar):
             "first_usable_date": usable_days[0].isoformat() if usable_days else None,
             "last_usable_date": usable_days[-1].isoformat() if usable_days else None,
         })
-    return dates, usable, common, by_asset
+    published = {day: max((row.available_at for row in marks[day].values()), default=None) for day in common}
+    return dates, usable, common, by_asset, published
+
+
+def quote_calendar(snapshot, instruments, cutoff, *, snapshot_calendar):
+    return _quote_calendar(snapshot, instruments, cutoff, snapshot_calendar=snapshot_calendar)[:4]
 
 
 def as_number(value):
@@ -168,6 +173,7 @@ class DailyPortfolio:
     returns_pct: dict
     portfolio_pct: list
     coverage: dict
+    interval_availability: list = field(default_factory=list)
 
     def result_header(self, snapshot, version):
         return {"method_version": version, "data_mode": snapshot.mode, "price_currency": self.currency,
@@ -203,12 +209,12 @@ def prepare(snapshot, inputs, *, benchmark=False):
     fractions = {asset: weights[asset] / HUNDRED for asset in assets}
     fractions[cash_id] = cash / HUNDRED
     cutoff = min(panel_time(clean["as_of"]), snapshot.as_of.tz_convert("UTC"))
-    dates, usable, common, by_asset = quote_calendar(snapshot, assets, cutoff, snapshot_calendar=bool(assets))
+    dates, usable, common, by_asset, published = _quote_calendar(snapshot, assets, cutoff, snapshot_calendar=bool(assets))
     if len(dates) > MAX_PANEL_ROWS:
         raise PortfolioInputError(f"可见报价日超过 {MAX_PANEL_ROWS} 个。请缩短研究截止时点或导入较短的行情。")
     returns = {asset: [] for asset in fractions}
     portfolio = []
-    intervals, segments = [], []
+    intervals, segments, availability = [], [], []
     max_gap = 0
     unconfirmed_calendar = 0
     for start, end in pairwise(dates):
@@ -219,6 +225,7 @@ def prepare(snapshot, inputs, *, benchmark=False):
             continue
         a, b = start.isoformat(), end.isoformat()
         intervals.append([a, b])
+        availability.append(max(published[start], published[end]).isoformat() if assets else None)
         if not segments or segments[-1]["end"] != a:
             segments.append({"start": a, "end": b, "return_intervals": 0})
         segments[-1]["end"] = b
@@ -241,4 +248,4 @@ def prepare(snapshot, inputs, *, benchmark=False):
                 "max_interval_calendar_days": max_gap or None, "segments": segments, "intervals": intervals}
     asset_classes = {asset: classes[asset] for asset in assets}
     asset_classes[cash_id] = "CASH"
-    return clean, DailyPortfolio(currency, cutoff.isoformat(), fractions, asset_classes, returns, portfolio, coverage)
+    return clean, DailyPortfolio(currency, cutoff.isoformat(), fractions, asset_classes, returns, portfolio, coverage, availability)
