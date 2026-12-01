@@ -429,6 +429,7 @@ def portable_journey(root, source_get, source_post, cases, *, collect_examples=F
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-root', required=True, type=Path)
+    parser.add_argument('--return-example-output', type=Path, help='export the verified synthetic return study')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--examples-output', type=Path, help='write importable examples generated from this fresh fixture workspace')
     mode.add_argument('--verify-examples', type=Path, help='restore and replay every example in a published ZIP')
@@ -441,6 +442,14 @@ def main():
         return 0
     db = root / 'original' / 'app.sqlite3'
     with http_workspace(db) as (app, get, post):
+        returns_api = '/api/research/return-evidence'
+        return_study = post(returns_api, {'source': 'sample'})
+        assert json.loads(get(returns_api + '?ref=' + return_study['study_ref'])) == return_study
+        assert post(returns_api + '/verify', {'document': return_study})['matches']
+        if args.return_example_output is not None:
+            args.return_example_output.write_text(
+                json.dumps(return_study, ensure_ascii=False, indent=2, allow_nan=False) + '\n',
+                encoding='utf-8')
         first_use = get('/research/jobs').decode()
         assert '从数据到第一份研究报告' in first_use and 'data-first-research-steps' in first_use
         assert 'data-interface-workspace' in get('/diagnostics').decode()

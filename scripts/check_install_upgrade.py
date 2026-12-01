@@ -21,10 +21,17 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.4.1"
-PREVIOUS_SHA256 = "99efc7b5a486f8f0c2728c01243d8a00990dbfb817a95aa5f384705f215cf46d"
+PREVIOUS_VERSION = "0.4.2"
+PREVIOUS_SHA256 = "684170703d6c694c84ae716734b6da01b2371454882294490d6cb7c0354da3a4"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
+RETURN_API = "/api/research/return-evidence"
+EXPECTED_RETURN_SAMPLE = {
+    "paired_observations": 300, "active_mean_pp": -0.10288206,
+    "model": "ff5", "train_n": 240, "holdout_n": 60,
+    "alpha_pp": -0.13552601, "holdout_rmse_pp": 1.71568882,
+    "forecasts": 240, "breaches": 15,
+}
 
 
 def digest(data):
@@ -336,7 +343,32 @@ def exercise_research_methods(client):
     return summary, references, pitch
 
 
-def check(wheel, previous, work):
+def exercise_return_evidence(client):
+    study = client.json(RETURN_API, {"source": "sample"})
+    results = study["results"]
+    require(set(results) == {"uncertainty", "attribution", "tail"}
+            and all(method["status"] == "ok" for method in results.values()),
+            "Installed return evidence did not compute all three methods")
+    paired, attr, tail = (results[k]["metrics"] for k in ("uncertainty", "attribution", "tail"))
+    measured = {
+        "paired_observations": paired["paired_observations"], "active_mean_pp": round(paired["mean_active_pp"], 8),
+        "model": results["attribution"]["model"], "train_n": attr["train_n"], "holdout_n": attr["holdout_n"],
+        "alpha_pp": round(attr["alpha_pp"], 8), "holdout_rmse_pp": round(attr["holdout_rmse_pp"], 8),
+        "forecasts": tail["forecast_count"], "breaches": tail["breach_count"],
+    }
+    require(measured == EXPECTED_RETURN_SAMPLE, "Installed return evidence differs from the fixed sample")
+    require(client.json(RETURN_API + "?ref=" + study["study_ref"]) == study,
+            "Reopened return study differs from the saved one")
+    return study, {**measured, "study_ref": study["study_ref"], "input_ref": study["provenance"]["input_ref"]}
+
+
+def verify_return_evidence(client, study):
+    verification = client.json(RETURN_API + "/verify", {"document": study})
+    require(verification["matches"] is True, "Portable return evidence did not reproduce")
+    return True
+
+
+def check(wheel, previous, work, return_example=None):
     require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
     env = work / "fresh-environment"
@@ -387,8 +419,17 @@ def check(wheel, previous, work):
         labs = exercise_labs(app)
         package, case = research_case(app, labs)
         methods, lesson_refs, saved_pitch = exercise_research_methods(app)
+        return_study, return_receipt = exercise_return_evidence(app)
     with local_app(python, work / "independent-case" / "app.sqlite3") as app:
         case["results"] = reopen_case(app, package)
+        return_receipt["independent_replay"] = verify_return_evidence(app, return_study)
+        if return_example is not None:
+            exported_bytes = return_example.read_bytes()
+            transported = json.loads(exported_bytes)
+            require(transported["provenance"]["input_ref"] == return_receipt["input_ref"],
+                    "Build-host example differs from the installed sample inputs")
+            return_receipt.update(transported_ref=transported["study_ref"], transported_sha256=digest(exported_bytes),
+                                  transported_replay=verify_return_evidence(app, transported))
     current = work / "after-upgrade.zip"
     run([state, "backup", "--db", upgraded / "app.sqlite3", "--output", current], work)
 
@@ -414,6 +455,9 @@ def check(wheel, previous, work):
                         "Restored pitch, membership or latest observation changed")
                 methods["restored_lessons"] = sorted(lesson_refs)
                 methods["restored_pitch"] = True
+                restored = app.json(RETURN_API + "?ref=" + return_study["study_ref"])
+                require(restored == return_study, "Restored return inputs or results changed")
+                return_receipt["restored_replay"] = verify_return_evidence(app, restored)
     require(workspace_hashes(old_db.parent) == original, "Original workspace changed during upgrade or restore")
     benchmark = json.loads(run([python, "-I", ROOT / "scripts/benchmark_quant_knowledge.py", "--max-p95-ms", "750"], work))
     return {"schema": "finathink.install-acceptance.v1", "evidence_kind": "automated_public_synthetic",
@@ -424,7 +468,7 @@ def check(wheel, previous, work):
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
             "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case,
-            "research_methods": methods, "search_benchmark": benchmark}
+            "research_methods": methods, "return_evidence": return_receipt, "search_benchmark": benchmark}
 
 
 def main():
@@ -432,9 +476,10 @@ def main():
     parser.add_argument("--wheel", required=True, type=Path)
     parser.add_argument("--previous-wheel", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--return-example", type=Path, help="verify the original study exported on the build host")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="finathink-installed-") as directory:
-        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory))
+        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{result['platform']}: {result['previous']['finathink']} → {result['candidate']['finathink']}, "

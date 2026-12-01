@@ -265,7 +265,9 @@ def page(kind, csrf, *, choices=(), picker_note="", snapshot=None, inputs=None,
                     f'<p>方法版本 {_e(result["method_version"])} · 行情指纹 <code>{_e(inputs["snapshot_ref"])}</code></p></details>')
         other = "diversification" if kind == "benchmark" else "benchmark"
         args = urlencode({"from_experiment": case["experiment_ref"]})
-        body.append(f'<nav class="lab-actions" aria-label="继续研究"><a href="/research/notebook?ref={_e(case["experiment_ref"])}">'
+        evidence = (f'<a href="/research/return-evidence?benchmark_ref={_e(case["experiment_ref"])}">检验跑赢基准的证据</a>'
+                    if kind == "benchmark" else "")
+        body.append(f'<nav class="lab-actions" aria-label="继续研究">{evidence}<a href="/research/notebook?ref={_e(case["experiment_ref"])}">'
                     f'查看本次实验档案</a><a href="/research/{other}?{args}">用同一持仓做{TITLES[other]}</a>'
                     f'<a href="/research/{kind}?{args}">调整本次持仓后再比较</a></nav></section>')
     if snapshot is not None and inputs is not None:

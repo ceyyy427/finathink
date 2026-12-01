@@ -11,6 +11,13 @@ def pct(value):
     return f"{value:+.2f}%"
 
 
+def momentum_leg(row, first, second):
+    values = [number(row[k], "月组合收益") for k in (first, second)]
+    if any(v < -100 and v != -999 for v in values):
+        raise PracticeInputError("组合月收益低于 −100%，请核对数值或将缺数标为 −99.99。")
+    return None if any(v in (-99.99, -999.0) for v in values) else fsum(values) / 2
+
+
 def momentum(rows, options):
     seen, results = set(), []
     for row in rows:
@@ -19,17 +26,15 @@ def momentum(rows, options):
         if month in seen:
             raise PracticeInputError("一个月份出现了两次。请选取同一版本、同一频率的组合收益。")
         seen.add(month)
-        groups = [number(row[k], "月组合收益") for k in ("small_high", "big_high", "small_low", "big_low")]
-        ref = number(row["reference"], "参考因子") if row.get("reference") else None
+        winners = momentum_leg(row, "small_high", "big_high")
+        losers = momentum_leg(row, "small_low", "big_low")
+        ref = number(row["reference"], "参考因子") if row.get("reference") not in (None, "") else None
         if ref in {-99.99, -999.0}:
             ref = None
-        if any(v in {-99.99, -999.0} for v in groups):
-            results.append({"month": month, "winners_pct": None, "losers_pct": None, "mom_pct": None,
+        if winners is None or losers is None:
+            results.append({"month": month, "winners_pct": winners, "losers_pct": losers, "mom_pct": None,
                             "reference_pct": ref, "difference_pp": None, "check": "组合含缺数代码"})
             continue
-        if any(v < -100 for v in groups):
-            raise PracticeInputError("组合月收益低于 −100%，请核对数值或将缺数标为 −99.99。")
-        winners, losers = fsum(groups[:2]) / 2, fsum(groups[2:]) / 2
         factor = round(winners - losers, 10)
         difference = round(factor - ref, 10) if ref is not None else None
         decision = ("未给参考值" if difference is None else "取整范围内" if abs(difference) <= .015

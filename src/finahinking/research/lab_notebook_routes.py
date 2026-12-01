@@ -143,6 +143,8 @@ def _page(app, query, *, recalc=None, error=""):
         if item["kind"] == "screen":
             actions.extend([("验证这套排名", "/research/rank-validation?from_screen=" + selected),
                             ("检验入围持仓", "/research/stress?from_screen=" + selected)])
+        if item["kind"] == "benchmark":
+            actions.append(("核对收益证据", "/research/return-evidence?benchmark_ref=" + selected))
         if item["kind"] in {"stress", "benchmark", "diversification"}:
             for kind in ("benchmark", "diversification"):
                 if kind != item["kind"]:

@@ -215,7 +215,7 @@ def workspace_page(payload, csrf, *, journey=None, updates=()):
 <div class="qw-chips" aria-label="已审核对象">{metrics}</div></header>
 <nav class="qw-nav" aria-label="研究工具"><a href="/knowledge">知识库</a><a href="/research/factor-library">因子库</a>
 <a href="/research/strategies">策略与风险</a><a href="/research/pools">研究池</a><a href="/research/experiments">实验</a>
-<a href="/research/panels">研究面板</a><a href="/research/jobs">任务与报告</a><a href="/research/compare">对比与复现</a><a href="/library/sources">来源</a><a href="#qw-sources">来源审阅</a></nav>
+<a href="/research/panels">研究面板</a><a href="/research/return-evidence">收益证据实验室</a><a href="/research/jobs">任务与报告</a><a href="/research/compare">对比与复现</a><a href="/library/sources">来源</a><a href="#qw-sources">来源审阅</a></nav>
 <section class="panel" id="qw-start"><h2>从研究问题开始</h2>
 <p><a href="/research/factor-suites#multi-factor-discovery">从问题生成多候选</a> · 先比较公式与反证，再冻结其中一条进行最终检验。</p>
 <form data-qw-discovery>

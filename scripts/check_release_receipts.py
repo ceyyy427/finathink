@@ -8,12 +8,15 @@ from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from check_install_upgrade import PREVIOUS_SHA256, PREVIOUS_VERSION
+from check_install_upgrade import EXPECTED_RETURN_SAMPLE, PREVIOUS_SHA256, PREVIOUS_VERSION
 
 
 def check(directory):
     wheel, = directory.glob("finathink-*.whl")
     sha = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    return_file = (directory / "finathink-return-evidence-example.json").read_bytes()
+    return_sha = hashlib.sha256(return_file).hexdigest()
+    return_study = json.loads(return_file)
     model_path = directory / "finathink-model-access-receipts.json"
     model = json.loads(model_path.read_text(encoding="utf-8"))
     if (model.get("data") != "PUBLIC_SYNTHETIC" or model.get("schema_version") != "model-access-check.v1"
@@ -86,7 +89,17 @@ def check(directory):
                 or methods["horizons"] != [1, 5, 20, 60] or methods["pending"] != 2 or methods["observed"] != 6
                 or methods["restored_lessons"] != sorted(courses) or not methods["restored_pitch"]):
             raise ValueError(f"{label} is missing worked research methods and forward observations")
-        platforms.append((labs, case, receipt["prior_lab_results"], methods))
+        returns = receipt["return_evidence"]
+        if (any(returns.get(k) != value for k, value in EXPECTED_RETURN_SAMPLE.items())
+                or not returns.get("study_ref") or returns.get("independent_replay") is not True
+                or returns.get("input_ref") != return_study["provenance"]["input_ref"]
+                or returns.get("transported_ref") != return_study["study_ref"]
+                or returns.get("transported_sha256") != return_sha or returns.get("transported_replay") is not True
+                or returns.get("restored_replay") is not True):
+            raise ValueError(f"{label} did not reproduce and restore the quantitative return evidence")
+        # Each host also freezes its own exact floats, whose last bits may vary.
+        return_comparison = {key: value for key, value in returns.items() if key != "study_ref"}
+        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
@@ -94,6 +107,7 @@ def check(directory):
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
         viewports, case_viewports, pitch_viewports = set(), set(), set()
+        return_viewports = {}
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
@@ -105,12 +119,18 @@ def check(directory):
                             case_viewports.add(dimensions)
                         if name.endswith("/practice-pitch.png"):
                             pitch_viewports.add(dimensions)
+                        if name.startswith("return-evidence/"):
+                            return_viewports[name.split("/")[-1]] = dimensions
         if not reports or not {(1440, 900), (1920, 1080), (375, 812)} <= viewports:
             raise ValueError("Missing first-use browser evidence")
         if not {(1440, 900), (1920, 1080), (375, 812)} <= case_viewports:
             raise ValueError("Missing research-case browser evidence")
         if not {(1440, 900), (1920, 1080), (375, 812)} <= pitch_viewports:
             raise ValueError("Missing teaching-to-Pitch browser evidence")
+        required_return_views = {"chromium-desktop-results.png": (1440, 900),
+                                 "webkit-mobile-results.png": (390, 844), "webkit-mobile-offline.png": (390, 844)}
+        if any(return_viewports.get(name) != size for name, size in required_return_views.items()):
+            raise ValueError("Missing return evidence desktop, mobile or offline browser evidence")
         frame_file, = (name for name in archive.namelist() if name.endswith("/motion-frames.json"))
         motion = json.loads(archive.read(frame_file))
         if (motion["journey"] != "observation-selection" or motion["summary"]["observations"] != 2048

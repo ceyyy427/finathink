@@ -222,7 +222,8 @@ def _result(item):
     handoff = {"question": question, "practice_ref": source_ref}
     if item["source"] == "snapshot":
         handoff["snapshot_ref"] = item["provenance"]["snapshot_ref"]
-    event_link = ""
+    event_link = (f'<a href="{href("/research/return-evidence", practice_ref=source_ref)}">检验赢家组合的收益与风险</a>'
+                  if key == "momentum" else "")
     if key == "investor" and rows and item["source"] == "custom":
         candidate = next((r for r in rows if r["grade"] != "线索"), None)
         if candidate:
