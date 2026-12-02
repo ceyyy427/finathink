@@ -59,10 +59,12 @@ def test_freeze_extend_and_open_offline_report(engine, http_app, tmp_path):
 
         page.goto(host + BASE)
         page.get_by_text("复核导出档案", exact=True).click()
-        page.get_by_label("选择冻结证据 JSON 文件").set_input_files(portable)
+        picker = page.get_by_label("选择冻结证据 JSON 文件")
+        picker.wait_for(state="visible")
+        picker.set_input_files(portable)
         page.get_by_text("已载入 selection.json。", exact=True).wait_for()
         page.get_by_role("button", name="重新计算并核对").press("Enter")
-        assert page.get_by_role("heading", name="复核一致").is_visible()
+        page.get_by_role("heading", name="复核一致").wait_for(state="visible")
 
         offline = context.new_page()
         offline.route(re.compile(r"^https?://"), lambda route: route.abort())
@@ -92,7 +94,7 @@ def test_fileless_accessible_recovery_without_javascript(engine, http_app):
         assert p.get_by_label("候选收益 CSV 正文").input_value() == bad
         p.get_by_label("候选收益 CSV 正文").fill(p.request.get(host + API + "/example").text())
         p.get_by_role("button", name="比较并冻结入选方案").press("Enter")
-        assert p.get_by_text("冻结选择 · 趋势", exact=True).is_visible()
+        p.get_by_text("冻结选择 · 趋势", exact=True).wait_for(state="visible")
     finally:
         context.close()
 
