@@ -1,17 +1,17 @@
 # Finathink 安装、升级与第一份研究报告
 
-在 macOS 或 Linux 准备 Python 3.11 或以上版本。下面的命令使用 v0.4.3 发布包，可在任意新建的工作目录执行。研究数据和报告保存在你指定的本机工作区。
+在 macOS 或 Linux 准备 Python 3.11 或以上版本。下面的命令使用 v0.4.4 发布包，可在任意新建的工作目录执行。研究数据和报告保存在你指定的本机工作区。
 
 ## 安装并启动
 
-1. 从同一发布页下载 `finathink-0.4.3-py3-none-any.whl` 和 `SHA256SUMS` 到同一文件夹，在该文件夹打开终端。[GitHub 发布附件](https://github.com/ceyyy427/finathink/releases/tag/v0.4.3)
-2. 在 macOS 执行 `shasum -a 256 finathink-0.4.3-py3-none-any.whl`，在 Linux 执行 `sha256sum finathink-0.4.3-py3-none-any.whl`。将结果与 `SHA256SUMS` 中该 wheel 的一行核对。
+1. 从同一发布页下载 `finathink-0.4.4-py3-none-any.whl` 和 `SHA256SUMS` 到同一文件夹，在该文件夹打开终端。[GitHub 发布附件](https://github.com/ceyyy427/finathink/releases/tag/v0.4.4)
+2. 在 macOS 执行 `shasum -a 256 finathink-0.4.4-py3-none-any.whl`，在 Linux 执行 `sha256sum finathink-0.4.4-py3-none-any.whl`。将结果与 `SHA256SUMS` 中该 wheel 的一行核对。
 3. 执行下面的命令。首次安装时 pip 会获取运行依赖，之后可在本机离线研究。
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install ./finathink-0.4.3-py3-none-any.whl
+python -m pip install ./finathink-0.4.4-py3-none-any.whl
 python -m pip check
 finathink --offline --db "./workspace/app.sqlite3" --port 8765
 ```
@@ -34,13 +34,13 @@ finathink --offline --db "./workspace/app.sqlite3" --port 8765
 | 页面刷新或服务重启 | 使用先前的数据库启动，回到同一个任务链接或从研究任务历史打开，查看原任务状态。 |
 | 校验备份失败或输出位置已存在 | 保留原工作区和现有备份。检查存储空间、归档来源和新目标名称，再次校验或从另一份完整备份恢复。 |
 
-## 从 v0.4.2 升级已有工作区
+## 从 v0.4.3 升级已有工作区
 
 先等研究任务和已领取的外部执行结束，处理尚在有效期内的交接授权，然后关闭原应用。升级在新目录运行迁移。示例假设原数据库位于 `./workspace/app.sqlite3`，请替换成自己的路径。父目录应已存在，备份文件名和目标目录名都要选新的。
 
 ```bash
 source .venv/bin/activate
-python -m pip install --upgrade ./finathink-0.4.3-py3-none-any.whl
+python -m pip install --upgrade ./finathink-0.4.4-py3-none-any.whl
 finathink-state upgrade --db "./workspace/app.sqlite3" --backup "./before-upgrade.zip" --to "./workspace-v043"
 finathink-state verify --archive "./before-upgrade.zip"
 finathink --offline --db "./workspace-v043/app.sqlite3" --port 8765
@@ -59,7 +59,7 @@ finathink-state restore --archive "./research-backup.zip" --to "./workspace-rest
 finathink --offline --db "./workspace-restored/app.sqlite3" --port 8765
 ```
 
-备份含主数据库、相邻连接与模型配置引用，以及同级 `artifacts` 中的快照和报告。请将归档作为私人研究资料保管。迁移到另一台机器后，按原引用名称设置相应的环境变量或系统凭证。新版维护工具也可校验和恢复 v0.4.2 生成的归档。
+备份含主数据库、相邻连接与模型配置引用，以及同级 `artifacts` 中的快照和报告。请将归档作为私人研究资料保管。迁移到另一台机器后，按原引用名称设置相应的环境变量或系统凭证。新版维护工具也可校验和恢复 v0.4.3 生成的归档。
 
 ## 自愿参加首份报告试用
 
@@ -75,6 +75,8 @@ python -m finahinking.first_report_trial aggregate --roster participants.txt ./r
 
 发布附件 `finathink-return-evidence-example.json` 是由安装版导出的合成收益研究。在实验室的档案复核入口选择这份 JSON，可逐项比较本机复算与原始结果。`finathink-return-evidence-public.json` 列出公开 French 数据的来源、原始文件摘要和参考统计量。[本机收益证据实验室](http://127.0.0.1:8765/research/return-evidence)
 
-同一发布页的 `install-macos.json` 和 `install-linux.json` 记录了 wheel 摘要、两条首跑报告、旧版实验复算、升级与恢复，以及 10,000 项检索耗时。两份回执的 `return_evidence` 还记录 300 个月合成收益的样本量、留出误差和尾部突破次数，附有独立工作区和备份恢复后的复算结果。`first-report-browser.zip` 附有桌面、移动截图和浏览器测试结果。真人试用人数按授权回执单独统计。[GitHub 发布附件](https://github.com/ceyyy427/finathink/releases/tag/v0.4.3)
+发布附件 `finathink-strategy-selection-report.html` 可直接离线阅读。`finathink-strategy-selection-example.json` 是可在新工作区复核和恢复的合成候选研究。`finathink-strategy-selection-public.json` 保存十行业候选比较的整组检验、留出结果及空工作区复核回执。[重做这份候选比较](STRATEGY_SELECTION.md)
+
+同一发布页的 `install-macos.json` 和 `install-linux.json` 记录了 wheel 摘要、两条首跑报告、旧版实验复算、升级与恢复，以及 10,000 项检索耗时。两份回执的 `return_evidence` 还记录 300 个月合成收益的样本量、留出误差和尾部突破次数，附有独立工作区和备份恢复后的复算结果。`first-report-browser.zip` 附有桌面、移动截图和浏览器测试结果。真人试用人数按授权回执单独统计。[GitHub 发布附件](https://github.com/ceyyy427/finathink/releases/tag/v0.4.4)
 
 完成第一份报告后，可以用能力矩阵查找下一项研究。要把自己的股票与 ETF 一起比较，可从多标的行情导入进入筛选、组合压力与实验档案。[能力矩阵与实操指南](RESEARCH_CAPABILITY_MATRIX.md)

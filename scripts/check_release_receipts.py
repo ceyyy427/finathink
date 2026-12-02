@@ -17,6 +17,16 @@ def check(directory):
     return_file = (directory / "finathink-return-evidence-example.json").read_bytes()
     return_sha = hashlib.sha256(return_file).hexdigest()
     return_study = json.loads(return_file)
+    selection_example = (directory / "finathink-strategy-selection-example.json").read_bytes()
+    sample = json.loads(selection_example)
+    if sample["provenance"]["source"] != "sample" or sample["results"]["training"]["selected"] != "趋势":
+        raise ValueError("Expected the build-host synthetic candidate selection")
+    selection_sha = hashlib.sha256(selection_example).hexdigest()
+    selection_public = json.loads((directory / "finathink-strategy-selection-public.json").read_text(encoding="utf-8"))
+    report_hash = hashlib.sha256((directory / "finathink-strategy-selection-report.html").read_bytes()).hexdigest()
+    if (selection_public.get("offline_report_sha256") != report_hash or selection_public.get("status") != "passed" or not selection_public["clean_verification"]["matches"]
+            or not selection_public["restored_and_handed_off"] or len(selection_public["ranking"]) != 10):
+        raise ValueError("Public strategy selection lacks independent verification or its ten-candidate family")
     model_path = directory / "finathink-model-access-receipts.json"
     model = json.loads(model_path.read_text(encoding="utf-8"))
     if (model.get("data") != "PUBLIC_SYNTHETIC" or model.get("schema_version") != "model-access-check.v1"
@@ -99,7 +109,13 @@ def check(directory):
             raise ValueError(f"{label} did not reproduce and restore the quantitative return evidence")
         # Each host also freezes its own exact floats, whose last bits may vary.
         return_comparison = {key: value for key, value in returns.items() if key != "study_ref"}
-        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison))
+        selection = receipt["strategy_selection"]
+        if selection.get("transported_sha256") != selection_sha or selection.get("transported_ref") != sample["study_ref"]:
+            raise ValueError(f"{label} could not verify and restore the published candidate-selection example")
+        if (selection["winner"], selection["training_periods"], selection["family_p"], selection["holdout_periods"],
+                selection["handoff_periods"], selection["restored"]) != ("趋势", 96, .087, 25, 25, True):
+            raise ValueError(f"{label} did not freeze, append, restore and hand off the selection trial")
+        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison, selection))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
@@ -107,7 +123,7 @@ def check(directory):
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
         viewports, case_viewports, pitch_viewports = set(), set(), set()
-        return_viewports = {}
+        return_viewports, selection_views = {}, {}
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
@@ -119,6 +135,8 @@ def check(directory):
                             case_viewports.add(dimensions)
                         if name.endswith("/practice-pitch.png"):
                             pitch_viewports.add(dimensions)
+                        if name.startswith("strategy-selection/"):
+                            selection_views[name.split("/")[-1]] = dimensions
                         if name.startswith("return-evidence/"):
                             return_viewports[name.split("/")[-1]] = dimensions
         if not reports or not {(1440, 900), (1920, 1080), (375, 812)} <= viewports:
@@ -127,6 +145,8 @@ def check(directory):
             raise ValueError("Missing research-case browser evidence")
         if not {(1440, 900), (1920, 1080), (375, 812)} <= pitch_viewports:
             raise ValueError("Missing teaching-to-Pitch browser evidence")
+        if selection_views.get("chromium-results.png") != (1440, 900) or selection_views.get("webkit-results.png") != (390, 844):
+            raise ValueError("Strategy selection is missing its installed desktop or phone evidence")
         required_return_views = {"chromium-desktop-results.png": (1440, 900),
                                  "webkit-mobile-results.png": (390, 844), "webkit-mobile-offline.png": (390, 844)}
         if any(return_viewports.get(name) != size for name, size in required_return_views.items()):

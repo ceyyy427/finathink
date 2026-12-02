@@ -34,6 +34,8 @@ _ROWS = (
     ("walk", "strategy", "改变参数或时期会怎样？", "已有策略账本、训练与样本外窗口", "冻结参数，逐个窗口比较候选和样本外表现。", "窗口表、稳健区与费用明细", "仅使用各自训练窗选参。", "/research/strategy-validation"),
     ("stress", "risk", "这些持仓在同一次冲击中会损失多少？", "持仓权重、现金、逐标的冲击与币种", "汇总压力损益、集中度与每一项贡献。", "情景归因表与实验档案", "单币种静态情景，现金收益取零。", "/research/stress"),
     ("benchmark", "strategy", "我的持仓比指定 ETF 或股票多赚了多少？", "持仓、现金、同币种基准及共同报价", "逐段比较组合与基准，并按标的分解超额。", "分段收益、跟踪误差和超额贡献", "按固定权重模拟，现金计零收益。", "/research/benchmark"),
+    ("selection-family", "strategy", "试过多个策略，第一名的优势还有多强？", "同频的全部候选和基准收益", "在共同训练日期同步重抽候选，检验整组并对单项 p 值做 Holm 校正。", "全部候选均值、整组检验和逐项校正", "整组证据覆盖已提交的 2 至 20 个候选。", "/research/strategy-selection#selection-input"),
+    ("selection-holdout", "learning", "冻结入选方案后，后来的收益还能领先吗？", "冻结候选清单和新一期收益", "锁定训练截止与入选方案，按原规则追加观测。", "不变的训练指纹、留出期均值与置信区间", "披露时间为空的来源标为回顾资料。", "/research/strategy-selection#selection-input"),
     ("return-uncertainty", "strategy", "跑赢基准的结果有多大抽样误差？", "相同区间的组合和基准收益", "按连续段估计 Newey–West 均值区间，和配对平稳区块自举相互核对。", "平均收益差、两套区间和样本覆盖", "以每个观测期的百分点计。", "/research/return-evidence#uncertainty"),
     ("return-attribution", "factor", "组合收益有多少能用市场、规模和价值等因子解释？", "组合、无风险利率与同频因子收益", "估计因子敞口，用早期系数解释留出期的已实现收益。", "截距、因子贡献、拟合度和留出误差", "报告资料版本、缺失和共线性。", "/research/return-evidence#attribution"),
     ("return-coverage", "risk", "当时给出的损失阈值，后来被突破了几次？", "按期排列的组合收益和可选公布时点", "用此前的连续窗口逐次计算 VaR 和 ES，检验越界比例和聚集性。", "逐期预测、越界次数和覆盖率检验", "标明小样本与回顾性资料。", "/research/return-evidence#tail"),

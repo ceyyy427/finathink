@@ -46,7 +46,7 @@ jobs:
           python -m playwright install --with-deps --only-shell chromium webkit
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends fonts-wqy-microhei
       - name: Required browser and HTTP journeys
-        run: python -m pytest tests/p7_5/test_e2e.py tests/p7_5/test_phase4_browser.py tests/p7_5/test_phase5_browser.py tests/p7_5/test_phase6_browser.py tests/p7_5/test_phase7_browser.py tests/p7_5/test_phase8_browser.py tests/p7_5/test_phase9_browser.py tests/p7_5/test_phase10_browser.py tests/p7_5/test_phase15_browser.py tests/p7_5/test_phase16_browser.py tests/p7_5/test_workspace_states_browser.py tests/p7_5/test_phase17_browser.py tests/p7_5/test_phase18_browser.py tests/p7_5/test_phase19_browser.py tests/p7_5/test_phase20_browser.py tests/p7_5/test_phase21_browser.py tests/p7_5/test_phase22_browser.py tests/p7_5/test_phase24_browser.py tests/p7_5/test_phase25_browser.py tests/p7_5/test_phase26_browser.py tests/p7_5/test_phase27_browser.py tests/p7_5/test_phase28_browser.py tests/p7_5/test_phase29_browser.py tests/p7_5/test_phase30_browser.py tests/p7_5/test_phase32_browser.py tests/p7_5/test_phase33_browser.py tests/p7_5/test_phase34_browser.py tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase42_browser.py tests/p7_5/test_phase45_browser.py tests/p7_5/test_research_experience_browser.py tests/p7_5/test_practice_browser.py tests/p7_5/test_pitch_browser.py tests/p7_5/test_casebook_file_browser.py tests/research/test_portfolio_labs.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py tests/p7_5/test_strategy_learning_receipt_ui.py tests/p7_5/test_strategy_validation_browser.py tests/research/test_atlas_labs.py tests/browser/test_return_evidence_browser.py -q --junitxml=browser-results.xml
+        run: python -m pytest tests/p7_5/test_e2e.py tests/p7_5/test_phase4_browser.py tests/p7_5/test_phase5_browser.py tests/p7_5/test_phase6_browser.py tests/p7_5/test_phase7_browser.py tests/p7_5/test_phase8_browser.py tests/p7_5/test_phase9_browser.py tests/p7_5/test_phase10_browser.py tests/p7_5/test_phase15_browser.py tests/p7_5/test_phase16_browser.py tests/p7_5/test_workspace_states_browser.py tests/p7_5/test_phase17_browser.py tests/p7_5/test_phase18_browser.py tests/p7_5/test_phase19_browser.py tests/p7_5/test_phase20_browser.py tests/p7_5/test_phase21_browser.py tests/p7_5/test_phase22_browser.py tests/p7_5/test_phase24_browser.py tests/p7_5/test_phase25_browser.py tests/p7_5/test_phase26_browser.py tests/p7_5/test_phase27_browser.py tests/p7_5/test_phase28_browser.py tests/p7_5/test_phase29_browser.py tests/p7_5/test_phase30_browser.py tests/p7_5/test_phase32_browser.py tests/p7_5/test_phase33_browser.py tests/p7_5/test_phase34_browser.py tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase42_browser.py tests/p7_5/test_phase45_browser.py tests/p7_5/test_research_experience_browser.py tests/p7_5/test_practice_browser.py tests/p7_5/test_pitch_browser.py tests/p7_5/test_casebook_file_browser.py tests/research/test_portfolio_labs.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py tests/p7_5/test_strategy_learning_receipt_ui.py tests/p7_5/test_strategy_validation_browser.py tests/research/test_atlas_labs.py tests/browser/test_return_evidence_browser.py tests/browser/test_strategy_selection_browser.py -q --junitxml=browser-results.xml
       - name: Save screenshots, diagnostics, performance and test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -94,7 +94,7 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist .
           options=()
           if [[ "${{ matrix.python-version }}" == "3.11" ]]; then
-            options+=(--examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json)
+            options+=(--examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json --selection-example-output dist/finathink-strategy-selection-example.json)
           fi
           python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" "${options[@]}"
       - name: Share the Linux wheel and examples
@@ -108,6 +108,7 @@ jobs:
             dist/*.whl
             dist/finathink-phase33-examples.zip
             dist/finathink-return-evidence-example.json
+            dist/finathink-strategy-selection-example.json
       - name: Diff whitespace
         run: git diff --check
 

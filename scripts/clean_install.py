@@ -25,6 +25,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, help="use an existing wheel instead of building one")
     parser.add_argument("--examples-output", type=Path, help="write the six verified synthetic workflow examples to this ZIP")
+    parser.add_argument("--selection-example-output", type=Path, help="export the verified synthetic candidate selection")
     parser.add_argument("--return-example-output", type=Path, help="export the verified synthetic return study")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="finahinking-clean-install-") as directory:
@@ -96,6 +97,8 @@ app.close()
             journey.extend(['--examples-output', str(args.examples_output.resolve())])
         if args.return_example_output is not None:
             journey.extend(['--return-example-output', str(args.return_example_output.resolve())])
+        if args.selection_example_output is not None:
+            journey.extend(['--selection-example-output', str(args.selection_example_output.resolve())])
         _run(journey, cwd=work)
         print(f"clean wheel install smoke passed: {wheel.name}")
     return 0

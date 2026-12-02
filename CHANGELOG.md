@@ -74,6 +74,11 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.4 - 2026-12-02
+
+- 新增候选策略比较。可在同一组训练日期比较 2 至 20 个候选，核对整组 White Reality Check 和各候选 Holm 校正结果，冻结选择后逐期追加留出收益。
+- 支持自带收益 CSV 和 French 美国十行业、市场月表。留出期可直接进入收益证据实验室，完整档案可跨工作区复核并导出离线报告。[方法与公开算例](docs/STRATEGY_SELECTION.md)
+
 ## 0.4.3 - 2026-11-30
 
 - 收益证据实验支持用同一份组合收益表估计相对基准收益的不确定性、逐项核对因子贡献，并按历史窗口回测尾部损失。

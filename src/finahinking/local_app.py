@@ -2976,6 +2976,7 @@ class _Handler(BaseHTTPRequestHandler):
         redirects = (r"/research/strategy-validation\?(?:study|source_job)=[A-Za-z0-9_-]+",
                      r"/research/data-intake\?ref=[a-f0-9]{64}",
                      r"/research/practice\?ref=[a-f0-9]{64}#practice-result",
+                     r"/research/strategy-selection\?ref=[a-f0-9]{64}#selection-results",
                      r"/research/return-evidence\?ref=[a-f0-9]{64}#return-results",
                      r"/research/pitch\?ref=[a-f0-9]{64}#pitch-results")
         if status == 303 and isinstance(payload, str) and any(re.fullmatch(pattern, payload) for pattern in redirects):
@@ -3033,6 +3034,11 @@ class _Handler(BaseHTTPRequestHandler):
             return
         body_limit = 1_000_000
         request_path = urlsplit(self.path).path.rstrip("/")
+        selection_post = re.fullmatch(r"/(?:api/)?research/strategy-selection(?:/(?:verify|restore|extend))?", request_path)
+        if selection_post:
+            from .research.selection_study import MAX_BYTES
+
+            body_limit = (3 if request_path.startswith("/research/") else 1) * MAX_BYTES + 65536
         if request_path in {"/research/practice", "/api/research/practice"}:
             # Two French Library files, each up to 650 kB, plus native form encoding.
             body_limit = 3 * (2 * 650_000) + 65536
@@ -3081,7 +3087,7 @@ class _Handler(BaseHTTPRequestHandler):
             body = {key: (items[-1] if len(items) == 1 else items) for key, items in values.items()}
         else:
             try:
-                if request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
+                if selection_post or request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
                                     "/api/research/casebook/export", "/api/research/return-evidence",
                                     "/api/research/return-evidence/verify", "/api/research/return-evidence/restore",
                                     "/api/research/return-evidence/rerun"}:
@@ -3099,7 +3105,7 @@ class _Handler(BaseHTTPRequestHandler):
                 # Native forms include this header-mode-only control even
                 # when Bearer/no-auth was selected. Keep JSON API validation strict.
                 body.pop("auth_header", None)
-            snapshot_view = parse_qs(parsed.query) if parsed.path.rstrip("/") in {
+            snapshot_view = parse_qs(parsed.query, keep_blank_values=bool(selection_post)) if selection_post or parsed.path.rstrip("/") in {
                 "/api/research/snapshots/sample", "/api/research/snapshots/capture",
                 "/research/return-evidence", "/api/research/return-evidence",
                 "/research/return-evidence/verify", "/api/research/return-evidence/verify",

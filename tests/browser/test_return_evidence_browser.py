@@ -87,6 +87,7 @@ def test_sample_open_download_independently_verify_and_read_offline(engine, http
 
         page.get_by_text("独立复核已导出的 JSON", exact=True).click()
         picker = page.get_by_label("选择证据 JSON 文件")
+        picker.wait_for(state="visible")
         picker.set_input_files(json_path)
         page.get_by_text("已载入 portable.json。", exact=True).wait_for()
         page.get_by_role("button", name="重新计算并核对").press("Enter")
@@ -137,7 +138,7 @@ def test_pasted_returns_error_recovery_and_verification_with_javascript_disabled
         page.get_by_text("独立复核已导出的 JSON", exact=True).click()
         page.get_by_label("证据 JSON 正文").fill(raw)
         page.get_by_role("button", name="重新计算并核对").press("Enter")
-        assert page.get_by_role("heading", name="复核一致").is_visible()
+        page.get_by_role("heading", name="复核一致").wait_for(state="visible")
         page.get_by_role("button", name="复核并保存到此工作区").press("Enter")
         page.get_by_role("heading", name="研究结果", exact=True).wait_for()
         assert parse_qs(urlsplit(page.url).query)["ref"] == [ref]
@@ -145,6 +146,8 @@ def test_pasted_returns_error_recovery_and_verification_with_javascript_disabled
         rerun = page.get_by_role("form", name="对冻结收益重新估计")
         rerun.get_by_label("HAC 最大滞后（期）").fill("0")
         rerun.get_by_role("button", name="按新参数复算").press("Enter")
+        page.wait_for_url(lambda url: urlsplit(url).path == BASE and
+                          parse_qs(urlsplit(url).query).get("ref") not in (None, [ref]))
         page.get_by_role("heading", name="研究结果", exact=True).wait_for()
         updated = parse_qs(urlsplit(page.url).query)["ref"][0]
         assert updated != ref
@@ -168,7 +171,9 @@ def test_french_factor_zip_is_read_locally_and_alignment_is_visible(engine, http
         writer = csv.DictWriter(returns, ("date", "portfolio", "benchmark"), extrasaction="ignore")
         writer.writeheader()
         writer.writerows(sample)
-        page.get_by_label("选择本地收益 CSV").set_input_files({
+        return_picker = page.get_by_label("选择本地收益 CSV")
+        return_picker.wait_for(state="visible")
+        return_picker.set_input_files({
             "name": "returns.csv", "mimeType": "text/csv", "buffer": returns.getvalue().encode(),
         })
         page.get_by_text("已读取 returns.csv，可以运行实验。", exact=True).wait_for()
@@ -180,6 +185,7 @@ def test_french_factor_zip_is_read_locally_and_alignment_is_visible(engine, http
             zipped.writestr("factors.csv", "\n".join(original) + "\n")
         page.get_by_text("加入月度因子原表", exact=True).click()
         picker = page.get_by_label("选择一份因子 ZIP 或 CSV")
+        picker.wait_for(state="visible")
         contents = {"name": "factors.zip", "mimeType": "application/zip", "buffer": archive.getvalue()}
         picker.set_input_files(contents)
         page.get_by_text("已载入 factors.zip。", exact=True).wait_for()
@@ -220,7 +226,7 @@ def test_saved_source_uses_records_and_keeps_the_handoff_without_javascript(engi
         page.get_by_role("link", name="打开动量实作").click()
         page.get_by_role("button", name="用合成样例演算").press("Enter")
         page.get_by_role("link", name="检验赢家组合的收益与风险").click()
-        assert page.get_by_text("已带入动量实作记录", exact=False).is_visible()
+        page.get_by_text("已带入动量实作记录", exact=False).wait_for(state="visible")
         ref = page.locator("[name=practice_ref]").get_attribute("value")
         assert len(ref) == 64
         assert page.locator("[name=practice_ref]").get_attribute("type") == "hidden"

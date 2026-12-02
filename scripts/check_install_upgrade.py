@@ -21,10 +21,11 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.4.2"
-PREVIOUS_SHA256 = "684170703d6c694c84ae716734b6da01b2371454882294490d6cb7c0354da3a4"
+PREVIOUS_VERSION = "0.4.3"
+PREVIOUS_SHA256 = "cfb4877aeddf80163db8d502249bf6542ab2a9415fa00bac2f3d9b5b72fe93cb"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
+SELECTION_API = "/api/research/strategy-selection"
 RETURN_API = "/api/research/return-evidence"
 EXPECTED_RETURN_SAMPLE = {
     "paired_observations": 300, "active_mean_pp": -0.10288206,
@@ -343,6 +344,19 @@ def exercise_research_methods(client):
     return summary, references, pitch
 
 
+def exercise_selection(client):
+    item = client.json(SELECTION_API, {"source": "sample"})
+    train, held = item["results"]["training"], item["results"]["holdout"]
+    require((train["selected"], train["periods"], train["reality_check_p"], held["periods"]) ==
+            ("趋势", 96, .087, 24), "Installed strategy selection differs from the frozen example")
+    extra = "日期,基准,均衡,趋势,防守\n2020-01,1,0,2,3"
+    later = client.json(SELECTION_API + "/extend", {"study_ref": item["study_ref"], "csv": extra})
+    require(later["results"]["training"] == train and later["results"]["holdout"]["periods"] == 25,
+            "Appending a new observation changed the in-sample selection")
+    return later, {"freeze_ref": train["freeze_ref"], "winner": train["selected"], "family_p": train["reality_check_p"],
+                   "training_periods": train["periods"], "holdout_periods": later["results"]["holdout"]["periods"]}
+
+
 def exercise_return_evidence(client):
     study = client.json(RETURN_API, {"source": "sample"})
     results = study["results"]
@@ -368,7 +382,7 @@ def verify_return_evidence(client, study):
     return True
 
 
-def check(wheel, previous, work, return_example=None):
+def check(wheel, previous, work, return_example=None, selection_example=None):
     require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
     env = work / "fresh-environment"
@@ -400,6 +414,7 @@ def check(wheel, previous, work, return_example=None):
         connection = app.json("/api/data/connections")
         require(len(connection["connections"]) == 1, "Prior version did not persist a connection")
         old = produce(app, "archive-on-prior-wheel")
+        historical_returns, _ = exercise_return_evidence(app)
         prior_labs = exercise_labs(app)
         prior_hashes = verify_lab_restore(app, prior_labs)
     legacy = work / "previous-format.zip"
@@ -414,15 +429,31 @@ def check(wheel, previous, work, return_example=None):
     require(result["status"] == "upgraded" and Path(result["db"]) == upgraded / "app.sqlite3", "Wrong upgrade result")
     with local_app(old_python, upgraded / "app.sqlite3") as app:
         upgraded_report = check_history(app, old, connection)
+        prior_study = app.json(RETURN_API + "?ref=" + historical_returns["study_ref"])
+        require(prior_study == historical_returns and verify_return_evidence(app, prior_study),
+                "The previous public wheel's return evidence changed during upgrade")
         after_upgrade = produce(app, "first-after-upgrade", document=document)
         require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on upgrade")
         labs = exercise_labs(app)
         package, case = research_case(app, labs)
         methods, lesson_refs, saved_pitch = exercise_research_methods(app)
         return_study, return_receipt = exercise_return_evidence(app)
+        selection, selection_receipt = exercise_selection(app)
     with local_app(python, work / "independent-case" / "app.sqlite3") as app:
         case["results"] = reopen_case(app, package)
+        require(app.json(SELECTION_API + "/restore", {"document": selection}) == selection,
+                "Clean installation failed to recompute and restore selection")
+        linked = app.json(RETURN_API, {"selection_ref": selection["study_ref"]})
+        selection_receipt["handoff_periods"] = linked["results"]["uncertainty"]["metrics"]["paired_observations"]
+        require(selection_receipt["handoff_periods"] == 25, "Selected holdout bridge lost source observations")
         return_receipt["independent_replay"] = verify_return_evidence(app, return_study)
+        if selection_example is not None:
+            encoded = selection_example.read_bytes()
+            transported_selection = json.loads(encoded)
+            require(transported_selection["results"]["training"]["freeze_ref"] == selection_receipt["freeze_ref"]
+                    and app.json(SELECTION_API + "/restore", {"document": transported_selection}) == transported_selection,
+                    "The build-host candidate comparison did not reproduce on this installation")
+            selection_receipt.update(transported_ref=transported_selection["study_ref"], transported_sha256=digest(encoded))
         if return_example is not None:
             exported_bytes = return_example.read_bytes()
             transported = json.loads(exported_bytes)
@@ -455,6 +486,10 @@ def check(wheel, previous, work, return_example=None):
                         "Restored pitch, membership or latest observation changed")
                 methods["restored_lessons"] = sorted(lesson_refs)
                 methods["restored_pitch"] = True
+                saved_selection = app.json(SELECTION_API + "?ref=" + selection["study_ref"])
+                require(saved_selection == selection, "Candidate selection changed after workspace restore")
+                selection_receipt["restored"] = app.json(SELECTION_API + "/verify", {"document": saved_selection})["matches"]
+                require(selection_receipt["restored"], "Restored strategy selection no longer reproduces")
                 restored = app.json(RETURN_API + "?ref=" + return_study["study_ref"])
                 require(restored == return_study, "Restored return inputs or results changed")
                 return_receipt["restored_replay"] = verify_return_evidence(app, restored)
@@ -468,7 +503,8 @@ def check(wheel, previous, work, return_example=None):
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
             "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case,
-            "research_methods": methods, "return_evidence": return_receipt, "search_benchmark": benchmark}
+            "research_methods": methods, "return_evidence": return_receipt, "strategy_selection": selection_receipt,
+            "search_benchmark": benchmark}
 
 
 def main():
@@ -476,10 +512,11 @@ def main():
     parser.add_argument("--wheel", required=True, type=Path)
     parser.add_argument("--previous-wheel", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--selection-example", type=Path, help="restore the exact selection exported on the build host")
     parser.add_argument("--return-example", type=Path, help="verify the original study exported on the build host")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="finathink-installed-") as directory:
-        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example)
+        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example, args.selection_example)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{result['platform']}: {result['previous']['finathink']} → {result['candidate']['finathink']}, "
