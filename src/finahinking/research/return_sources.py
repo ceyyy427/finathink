@@ -22,7 +22,7 @@ FRENCH_BASE = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/"
 FRENCH5_URL = FRENCH_BASE + "ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip"
 FRENCH3_URL = FRENCH_BASE + "ftp/F-F_Research_Data_Factors_CSV.zip"
 SOURCE_FIELDS = {"sample": set(), "table": {"rows", "csv", "source_name", "currency"},
-                 "practice": {"practice_ref"}, "benchmark": {"benchmark_ref"}}
+                 "practice": {"practice_ref"}, "benchmark": {"benchmark_ref"}, "selection": {"selection_ref"}}
 OPTION_KEYS = {"model", "lags", "block_length", "window", "confidence"}
 COMMON = {"source", "frequency", "start", "end", "as_of", "options",
           "factor_file", "factor_csv", "factor_available_at", *OPTION_KEYS}
@@ -90,6 +90,23 @@ def _source(app, source, values):
             "origin": item["source"], "data_mode": "synthetic" if item["source"] == "sample" else item["source"],
             "description": "组合取大、小盘赢家收益的均值，基准取两组输家均值。因子回归与风险检验研究赢家组合。",
             "original_sha256": {k: v for k, v in item["provenance"].items() if k.endswith("_sha256")}}
+    if source == "selection":
+        from .selection_statistics import selected_rows
+        from .selection_study import archive
+
+        item = archive.read(app, require_ref(values.get("selection_ref")))
+        trained = item["results"]["training"]
+        winner = trained["selected"]
+        rows = selected_rows(item["inputs"], winner, include_boundary=True)
+        if not rows:
+            raise PracticeInputError("请先在候选比较中冻结方案并追加留出期收益。")
+        p = item["provenance"]
+        mode = "mixed" if p["extensions"] else {"sample": "synthetic", "french": "library", "table": "user"}[p["source"]]
+        return item["inputs"]["frequency"], rows, {
+            "title": f"入选方案 · {winner}的留出期", "selection_ref": item["study_ref"], "data_mode": mode,
+            "selection_freeze_ref": trained["freeze_ref"], "price_currency": item["inputs"]["currency"],
+            "description": f"仅使用训练截止 {trained['cutoff']} 之后入选方案与原基准的逐期收益。"
+        }
     item = get_experiment(app, require_ref(values.get("benchmark_ref")))
     if item["kind"] != "benchmark":
         raise PracticeInputError("只有自选基准比较的实验同时保存了组合和参照标的。")
@@ -181,7 +198,7 @@ def prepare(app, values):
         raise PracticeInputError("请提交研究表单或 JSON 对象。")
     implied = ("table" if {"rows", "csv"} & values.keys() else "benchmark" if "benchmark_ref" in values
                else "practice" if "practice_ref" in values else "sample")
-    source = values.get("source", implied)
+    source = values.get("source", "selection" if "selection_ref" in values else implied)
     if not isinstance(source, str) or source not in SOURCE_FIELDS or set(values) - (COMMON | SOURCE_FIELDS[source]):
         raise PracticeInputError("输入字段和所选来源不匹配，请选择当前表单或 API 支持的来源。")
     if "options" in values and OPTION_KEYS.intersection(values):

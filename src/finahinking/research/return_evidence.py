@@ -1,19 +1,17 @@
 """Freeze the exact common inputs, then recompute each research answer independently of its receipt."""
 
-import math
-
 from . import return_attribution, return_inference, return_tail_risk
 from .casebook_format import parse_json
 from .lab_notebook import canonical, digest, require_ref
 from .practice_inputs import PracticeInputError, instant
 from .return_panel import COLUMNS, FREQUENCIES, MAX_ROWS, normalize, options
 from .return_sources import OPTION_KEYS, SOURCE_FIELDS, prepare
+from .study_verification import compare_results
 
 SCHEMA = "finathink.return-evidence.v1"
 VERSION = "1.0.0"
 MAX_BYTES = 4_000_000
 SECTIONS = ("uncertainty", "attribution", "tail")
-REL_TOL, ABS_TOL = 1e-9, 1e-10
 
 
 def evaluate(inputs):
@@ -73,7 +71,7 @@ def _validated_inputs(item):
     if (not isinstance(p, dict) or not isinstance(p.get("source"), str) or p["source"] not in SOURCE_FIELDS
             or any(not isinstance(p.get(k), str) or not 0 < len(p[k]) <= 500 for k in ("title", "description", "data_mode"))):
         raise PracticeInputError("档案的来源名称、口径或资料类型无效。")
-    for k in ("parent_study_ref", "practice_ref", "benchmark_ref", "snapshot_ref", "submitted_sha256"):
+    for k in ("parent_study_ref", "practice_ref", "benchmark_ref", "snapshot_ref", "selection_ref", "selection_freeze_ref", "submitted_sha256"):
         if k in p:
             require_ref(p[k])
     if (not isinstance(inputs, dict) or set(inputs) != {"rows", "options", "frequency", "factor_vintage"}
@@ -147,33 +145,4 @@ def read_document(document):
 def verify(document):
     item = read_document(document)
     actual = evaluate(_validated_inputs(item))
-    checked = count = 0
-    mismatches = []
-    absent = object()
-
-    def compare(expected, recalculated, path):
-        nonlocal checked, count
-        if isinstance(expected, dict) and isinstance(recalculated, dict):
-            for key in sorted(expected.keys() | recalculated.keys()):
-                compare(expected.get(key, absent), recalculated.get(key, absent), f"{path}.{key}")
-            return
-        if isinstance(expected, list) and isinstance(recalculated, list):
-            for i in range(max(len(expected), len(recalculated))):
-                compare(expected[i] if i < len(expected) else absent, recalculated[i] if i < len(recalculated)
-                        else absent, f"{path}[{i}]")
-            return
-        checked += 1
-        if type(expected) in (float, int) and type(recalculated) in (float, int):
-            matches = (expected == recalculated if type(expected) is type(recalculated) is int
-                       else math.isclose(expected, recalculated, rel_tol=REL_TOL, abs_tol=ABS_TOL))
-        else:
-            matches = type(expected) is type(recalculated) and expected == recalculated
-        if not matches:
-            count += 1
-            if len(mismatches) < 25:
-                mismatches.append({"path": path, "expected": None if expected is absent else expected,
-                                   "actual": None if recalculated is absent else recalculated})
-    compare(item["results"], actual, "results")
-    return {"study_ref": item["study_ref"], "matches": count == 0, "checked": checked,
-            "difference_count": count, "differences": mismatches, "relative_tolerance": REL_TOL,
-            "absolute_tolerance": ABS_TOL, "method_version": VERSION}
+    return compare_results(item["study_ref"], VERSION, item["results"], actual)

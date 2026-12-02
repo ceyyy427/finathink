@@ -59,8 +59,16 @@ def route(app, method, path, query, body):
                                    "recent": recent(app)}
             if not params and path == BASE:
                 return document(recent=recent(app))
-            if path == BASE and set(params) == {"source"} and params["source"] in ("sample", "table", "practice", "benchmark"):
+            if path == BASE and set(params) == {"source"} and params["source"] in ("sample", "table", "practice", "benchmark", "selection"):
                 values = {"source": params["source"]}
+                return document()
+            if path == BASE and set(params) == {"selection_ref"}:
+                from .selection_study import archive
+
+                item = archive.read(app, params["selection_ref"])
+                if not item["results"]["holdout"]["periods"]:
+                    raise PracticeInputError("这份候选研究尚无可比较的留出期收益。")
+                values = {"source": "selection", **params, "source_title": item["results"]["training"]["selected"]}
                 return document()
             if path == BASE and set(params) in ({"benchmark_ref"}, {"practice_ref"}):
                 key = next(iter(params))

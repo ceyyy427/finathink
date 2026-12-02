@@ -1,0 +1,361 @@
+{
+  "schema_version": "model-access-check.v1",
+  "data": "PUBLIC_SYNTHETIC",
+  "receipts": [
+    {
+      "channel": "local-openai",
+      "action": "run",
+      "task": "price-direction",
+      "execution": "LOCAL_WEIGHTS",
+      "endpoint": "127.0.0.1",
+      "requested_model": "qwen2.5:0.5b",
+      "reported_model": "qwen2.5:0.5b",
+      "authorization": "NONE",
+      "protocol": "chat/completions",
+      "adapter_kind": "openai_compatible",
+      "output_format": "json_schema",
+      "method": "POST",
+      "url": "http://127.0.0.1:11434/v1/chat/completions",
+      "status": "MATCHED",
+      "http_status": 200,
+      "endpoint_reached": true,
+      "tls_verified": false,
+      "inference_completed": true,
+      "official_account_verified": false,
+      "data_mode": "SYNTHETIC",
+      "evidence_digest": "ed17bb9c78ce536e7d6afaa8f1f39725a2686755f074fbbf585d2df3d195be42",
+      "source_direction": "UP",
+      "model_direction": "UP",
+      "usage": {
+        "completion_tokens": 7,
+        "prompt_tokens": 73,
+        "total_tokens": 80
+      },
+      "manifest_sha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+      "weight_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+      "answer_sha256": "d4d7854d2239157a1a9c3f614475afea60dfeb460b97e14f04337aef9357a2f4",
+      "duration_ms": 904,
+      "wire_requests": [
+        {
+          "http_status": 200,
+          "method": "GET",
+          "stage": "weight_check",
+          "url": "http://127.0.0.1:11434/api/tags"
+        },
+        {
+          "http_status": 200,
+          "method": "POST",
+          "stage": "inference",
+          "url": "http://127.0.0.1:11434/v1/chat/completions"
+        }
+      ],
+      "as_of": "2026-01-06T16:05:00+00:00",
+      "effective_as_of": "2026-01-06T16:05:00+00:00",
+      "inference_post_dispatched": true,
+      "research_material": {
+        "instrument": "SYNTH",
+        "price_currency": "CNY",
+        "as_of": "2026-01-06T16:05:00+00:00",
+        "observations": [
+          {
+            "available_at": "2026-01-05T16:05:00+00:00",
+            "close": 100.0,
+            "timestamp": "2026-01-05T16:00:00+00:00"
+          },
+          {
+            "available_at": "2026-01-06T16:05:00+00:00",
+            "close": 112.0,
+            "timestamp": "2026-01-06T16:00:00+00:00"
+          }
+        ]
+      },
+      "on_disk_weights": {
+        "sha256_verified": true,
+        "bytes": 397807936,
+        "upstream_manifest": "https://registry.ollama.ai/v2/library/qwen2.5/manifests/0.5b",
+        "model_card": "https://ollama.com/library/qwen2.5:0.5b"
+      }
+    },
+    {
+      "channel": "local-deepseek",
+      "action": "run",
+      "task": "price-direction",
+      "execution": "LOCAL_WEIGHTS",
+      "endpoint": "127.0.0.1",
+      "requested_model": "deepseek-r1:1.5b",
+      "reported_model": "deepseek-r1:1.5b",
+      "authorization": "NONE",
+      "protocol": "chat/completions",
+      "adapter_kind": "deepseek_compatible",
+      "output_format": "json_object",
+      "method": "POST",
+      "url": "http://127.0.0.1:11434/v1/chat/completions",
+      "status": "MATCHED",
+      "http_status": 200,
+      "endpoint_reached": true,
+      "tls_verified": false,
+      "inference_completed": true,
+      "official_account_verified": false,
+      "data_mode": "SYNTHETIC",
+      "evidence_digest": "a2664b243a24429c0d6265e6c3be2efefe2490e012d7cdf3823efabce8bc716d",
+      "source_direction": "DOWN",
+      "model_direction": "DOWN",
+      "usage": {
+        "completion_tokens": 212,
+        "prompt_tokens": 62,
+        "total_tokens": 274
+      },
+      "manifest_sha256": "e0979632db5a88d1a53884cb2a941772d10ff5d055aabaa6801c4e36f3a6c2d7",
+      "weight_sha256": "aabd4debf0c8f08881923f2c25fc0fdeed24435271c2b3e92c4af36704040dbc",
+      "answer_sha256": "7cbb70816bb7a0e48a3df3d3b2a8bd7a0b37334ef74d80440999ff897392318f",
+      "duration_ms": 4843,
+      "wire_requests": [
+        {
+          "http_status": 200,
+          "method": "GET",
+          "stage": "weight_check",
+          "url": "http://127.0.0.1:11434/api/tags"
+        },
+        {
+          "http_status": 200,
+          "method": "POST",
+          "stage": "inference",
+          "url": "http://127.0.0.1:11434/v1/chat/completions"
+        }
+      ],
+      "as_of": "2026-01-06T16:05:00+00:00",
+      "effective_as_of": "2026-01-06T16:05:00+00:00",
+      "inference_post_dispatched": true,
+      "research_material": {
+        "instrument": "SYNTH-B",
+        "price_currency": "CNY",
+        "as_of": "2026-01-06T16:05:00+00:00",
+        "observations": [
+          {
+            "available_at": "2026-01-05T16:05:00+00:00",
+            "close": 120.0,
+            "timestamp": "2026-01-05T16:00:00+00:00"
+          },
+          {
+            "available_at": "2026-01-06T16:05:00+00:00",
+            "close": 90.0,
+            "timestamp": "2026-01-06T16:00:00+00:00"
+          }
+        ]
+      },
+      "on_disk_weights": {
+        "sha256_verified": true,
+        "bytes": 1117320512,
+        "upstream_manifest": "https://registry.ollama.ai/v2/library/deepseek-r1/manifests/1.5b",
+        "model_card": "https://ollama.com/library/deepseek-r1:1.5b"
+      }
+    },
+    {
+      "channel": "local-openai",
+      "action": "run",
+      "task": "window-explanation",
+      "execution": "LOCAL_WEIGHTS",
+      "endpoint": "127.0.0.1",
+      "requested_model": "qwen2.5:0.5b",
+      "reported_model": "qwen2.5:0.5b",
+      "authorization": "NONE",
+      "protocol": "chat/completions",
+      "adapter_kind": "openai_compatible",
+      "output_format": "json_schema",
+      "method": "POST",
+      "url": "http://127.0.0.1:11434/v1/chat/completions",
+      "status": "MATCHED",
+      "http_status": 200,
+      "endpoint_reached": true,
+      "tls_verified": false,
+      "inference_completed": true,
+      "official_account_verified": false,
+      "data_mode": "SYNTHETIC",
+      "evidence_digest": "3ecef826243be6717549df3e5e189430aa1bbc6ce412da629dbf1e18770643fd",
+      "usage": {
+        "completion_tokens": 74,
+        "prompt_tokens": 702,
+        "total_tokens": 776
+      },
+      "manifest_sha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+      "weight_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+      "answer_sha256": "08ac4eee76a5bb394242b44389ad4ae3f4105bb90d73c055b5e377a73f4a409f",
+      "duration_ms": 917,
+      "wire_requests": [
+        {
+          "http_status": 200,
+          "method": "GET",
+          "stage": "weight_check",
+          "url": "http://127.0.0.1:11434/api/tags"
+        },
+        {
+          "http_status": 200,
+          "method": "POST",
+          "stage": "inference",
+          "url": "http://127.0.0.1:11434/v1/chat/completions"
+        }
+      ],
+      "as_of": "2026-01-06T16:05:00+00:00",
+      "effective_as_of": "2026-01-06T16:05:00+00:00",
+      "inference_post_dispatched": true,
+      "model_explanation": {
+        "drawdown_pct": 25.0,
+        "drawdown_refs": [
+          "P2",
+          "P3"
+        ],
+        "limitation": "CLOSES_ONLY",
+        "return_pct": 12.0,
+        "return_refs": [
+          "P1",
+          "P6"
+        ],
+        "statement": "GAIN_WITH_PULLBACK"
+      },
+      "source_window": {
+        "drawdown_pct": 25.0,
+        "drawdown_refs": [
+          "P2",
+          "P3"
+        ],
+        "return_pct": 12.0,
+        "return_refs": [
+          "P1",
+          "P6"
+        ]
+      },
+      "window_checks": {
+        "drawdown_pct": true,
+        "drawdown_refs": true,
+        "limitation": true,
+        "return_pct": true,
+        "return_refs": true,
+        "statement": true
+      },
+      "research_material": {
+        "instrument": "SYNTH",
+        "price_currency": "CNY",
+        "as_of": "2026-01-06T16:05:00+00:00",
+        "observations": [
+          {
+            "available_at": "2025-12-29T16:05:00+00:00",
+            "close": 100.0,
+            "ref": "P1",
+            "timestamp": "2025-12-29T16:00:00+00:00"
+          },
+          {
+            "available_at": "2025-12-30T16:05:00+00:00",
+            "close": 120.0,
+            "ref": "P2",
+            "timestamp": "2025-12-30T16:00:00+00:00"
+          },
+          {
+            "available_at": "2025-12-31T16:05:00+00:00",
+            "close": 90.0,
+            "ref": "P3",
+            "timestamp": "2025-12-31T16:00:00+00:00"
+          },
+          {
+            "available_at": "2026-01-02T16:05:00+00:00",
+            "close": 105.0,
+            "ref": "P4",
+            "timestamp": "2026-01-02T16:00:00+00:00"
+          },
+          {
+            "available_at": "2026-01-05T16:05:00+00:00",
+            "close": 100.0,
+            "ref": "P5",
+            "timestamp": "2026-01-05T16:00:00+00:00"
+          },
+          {
+            "available_at": "2026-01-06T16:05:00+00:00",
+            "close": 112.0,
+            "ref": "P6",
+            "timestamp": "2026-01-06T16:00:00+00:00"
+          }
+        ]
+      },
+      "on_disk_weights": {
+        "sha256_verified": true,
+        "bytes": 397807936,
+        "upstream_manifest": "https://registry.ollama.ai/v2/library/qwen2.5/manifests/0.5b",
+        "model_card": "https://ollama.com/library/qwen2.5:0.5b"
+      }
+    },
+    {
+      "channel": "openai-official",
+      "action": "probe",
+      "task": null,
+      "execution": "OFFICIAL_ENDPOINT_PROBE",
+      "endpoint": "api.openai.com",
+      "requested_model": null,
+      "authorization": "NONE",
+      "protocol": "models",
+      "adapter_kind": "openai_compatible",
+      "output_format": null,
+      "method": "GET",
+      "url": "https://api.openai.com/v1/models",
+      "status": "AUTH_REQUIRED",
+      "http_status": 401,
+      "endpoint_reached": true,
+      "tls_verified": true,
+      "inference_completed": false,
+      "official_account_verified": false,
+      "data_mode": null,
+      "evidence_digest": null,
+      "duration_ms": 978,
+      "wire_requests": [
+        {
+          "http_status": 401,
+          "method": "GET",
+          "stage": "anonymous_probe",
+          "url": "https://api.openai.com/v1/models"
+        }
+      ],
+      "as_of": null,
+      "effective_as_of": null,
+      "inference_post_dispatched": false
+    },
+    {
+      "channel": "deepseek-official",
+      "action": "probe",
+      "task": null,
+      "execution": "OFFICIAL_ENDPOINT_PROBE",
+      "endpoint": "api.deepseek.com",
+      "requested_model": null,
+      "authorization": "NONE",
+      "protocol": "models",
+      "adapter_kind": "deepseek_compatible",
+      "output_format": null,
+      "method": "GET",
+      "url": "https://api.deepseek.com/models",
+      "status": "AUTH_REQUIRED",
+      "http_status": 401,
+      "endpoint_reached": true,
+      "tls_verified": true,
+      "inference_completed": false,
+      "official_account_verified": false,
+      "data_mode": null,
+      "evidence_digest": null,
+      "duration_ms": 1114,
+      "wire_requests": [
+        {
+          "http_status": 401,
+          "method": "GET",
+          "stage": "anonymous_probe",
+          "url": "https://api.deepseek.com/models"
+        }
+      ],
+      "as_of": null,
+      "effective_as_of": null,
+      "inference_post_dispatched": false
+    }
+  ],
+  "finathink_version": "0.4.4",
+  "python_version": "3.11.18",
+  "system": "Darwin",
+  "machine": "arm64",
+  "started_at": "2026-12-02T09:25:09.716421+00:00",
+  "ollama_version": "0.35.0",
+  "completed_at": "2026-12-02T09:25:19.833079+00:00"
+}

@@ -176,7 +176,9 @@ def http_workspace(folder):
             except HTTPError as error:
                 raise RuntimeError(f"{req.get_method()} {path}: {error.code} {error.read().decode()}") from error
             with response:
-                return json.load(response)
+                if response.headers.get_content_type() == "application/json":
+                    return json.load(response)
+                return response.read().decode("utf-8")
         yield request
     finally:
         server.shutdown()

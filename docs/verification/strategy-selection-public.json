@@ -1,0 +1,141 @@
+{
+  "schema": "finathink.strategy-selection-public-check.v1",
+  "status": "passed",
+  "sources": {
+    "industries": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_CSV.zip",
+      "zip_bytes": 118931,
+      "zip_sha256": "cee051709825e60cc38f2aff01c2dec52265aa7ea4a1fefa023a2c8114a5166e",
+      "csv_bytes": 495898,
+      "csv_sha256": "921e2df7ae95355cf9030aebc8b2033c267f3153fb99a676ff912b3ea65d1ed3",
+      "header": "This file was created using the 202609 CRSP database.",
+      "first": "1926-07",
+      "last": "2026-09",
+      "months": 1203
+    },
+    "market": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+      "zip_bytes": 13078,
+      "zip_sha256": "b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618",
+      "csv_bytes": 52533,
+      "csv_sha256": "a3894d74d553cab812eabbe706bdbf443c97eb20b24b05e3e5f3ce47e46b90bb",
+      "header": "This file was created using the 202609 CRSP database.",
+      "first": "1926-07",
+      "last": "2026-09",
+      "months": 1203
+    }
+  },
+  "window": {
+    "first": "2000-01",
+    "train_end": "2019-12",
+    "last": "2024-12",
+    "training": 240,
+    "holdout": 60
+  },
+  "study_ref": "770dac3b5b7d89cadf7d7462b5511158ed403e67ac9beb36ff83165dbd4f916b",
+  "freeze_ref": "96bf52c6a5bf84fdf3aec2dcb2483a9ac8a3eebe52ad1be8ac9be996d4545e60",
+  "clock": "retrospective",
+  "selected": "Utils",
+  "reality_check_p": 0.67,
+  "ranking": [
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.256583333333,
+      "name": "Utils",
+      "raw_p": 0.1445
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.224791666667,
+      "name": "NoDur",
+      "raw_p": 0.1395
+    },
+    {
+      "holm_p": 0.51,
+      "mean_active_pp": 0.22475,
+      "name": "Manuf",
+      "raw_p": 0.051
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.181916666667,
+      "name": "Shops",
+      "raw_p": 0.121
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.150625,
+      "name": "Hlth",
+      "raw_p": 0.221
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.120125,
+      "name": "Enrgy",
+      "raw_p": 0.341
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.032666666667,
+      "name": "Other",
+      "raw_p": 0.418
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.004791666667,
+      "name": "Durbl",
+      "raw_p": 0.485
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": 0.003583333333,
+      "name": "HiTec",
+      "raw_p": 0.5165
+    },
+    {
+      "holm_p": 1.0,
+      "mean_active_pp": -0.252625,
+      "name": "Telcm",
+      "raw_p": 1.0
+    }
+  ],
+  "holdout": {
+    "bootstrap_ci_pp": [
+      -1.575875,
+      0.7960874999999994
+    ],
+    "expected": 60,
+    "first": "2020-01-31",
+    "hac_ci_pp": [
+      -1.6428555178247743,
+      0.6591888511581077
+    ],
+    "last": "2024-12-31",
+    "mean_active_pp": -0.4918333333333334,
+    "periods": 60,
+    "status": "ok",
+    "submitted": 60,
+    "summary": "在 60 个配对月份中，组合相对基准的平均收益差为 -0.4918 个百分点。两种 95% 区间均含零。"
+  },
+  "clean_verification": {
+    "absolute_tolerance": 1e-10,
+    "checked": 68,
+    "difference_count": 0,
+    "differences": [],
+    "matches": true,
+    "method_version": "selection-evidence.v1",
+    "relative_tolerance": 1e-09,
+    "study_ref": "770dac3b5b7d89cadf7d7462b5511158ed403e67ac9beb36ff83165dbd4f916b"
+  },
+  "reference": {
+    "resampling": "PCG64 restart-time paths, frequency counts multiplied by raw return matrix",
+    "holm": "statsmodels.stats.multitest.multipletests",
+    "holdout_hac": "statsmodels.OLS",
+    "replications": 1999,
+    "block": 6,
+    "seed": 2000,
+    "absolute_tolerance": 1e-10
+  },
+  "restored_and_handed_off": true,
+  "offline_report_sha256": "4197e4e1b4e521092e28203814094648d8da7f34ef704db91899dc6f3fd13162"
+}

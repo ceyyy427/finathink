@@ -127,6 +127,8 @@ def detail_page(index, item):
     }.get(item["canonical_id"])
     experiment = (f' · <a href="/research/return-evidence#{practice[0]}">{practice[1]}</a>'
                   if practice else "")
+    if item["canonical_id"] == "overfitting":
+        experiment = ' · <a href="/research/strategy-selection">用全部候选检验挑选第一名的影响</a>'
     prerequisites = ''.join(f'<li>{_link(index.resolve(key))}</li>' for key in item['prerequisites']) or '<li>可以从本词条开始。</li>'
     formulas = ''.join(f'<div class="knowledge-formula"><pre>{esc(f["expression"])}</pre><p>{esc(f["meaning"])}</p></div>' for f in item['formulas'])
     examples = ''.join(f'<details><summary>{esc(e["title"])}</summary><p>{esc(e["derivation"])}</p><p>独立预期：<code>{esc(json.dumps(e["expected"], ensure_ascii=False))}</code></p><pre>{esc(json.dumps(e["inputs"], ensure_ascii=False, indent=2))}</pre></details>' for e in item['examples'])

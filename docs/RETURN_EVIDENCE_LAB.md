@@ -12,6 +12,8 @@
 
 `available_at` 记录该行资料实际可用的带时区时间。设置历史可用截止时，区间内资料须有该时间，外接因子文件还须填写实际取得时间。French 本例采用 202609 版 CRSP 回顾资料，缺少研究期间各月首次发布的时间及版本。2025 年起 French 使用 CIZ 文件生成美国研究收益。重新下载时，历史值可能随版本修订。[French 数据版本及 CIZ 说明](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
 
+如果你先比较了多套策略，可以从候选比较结果直接带入冻结入选方案和原基准的留出期，再做收益与风险研究。[候选策略比较](STRATEGY_SELECTION.md)
+
 ## 平均收益差的区间有多宽
 
 同一期先算 $d_t=R_{p,t}-R_{b,t}$，再取配对期数 $n$ 上的算术平均。Newey–West 区间依据 $u_t=d_t-\bar d$ 计算均值标准误。令 $S_j$ 为同一连续段内所有间隔 $j$ 期的 $u_tu_{t-j}$ 之和，则标准误为 $\sqrt{S_0+2\sum_{j=1}^L(1-j/(L+1))S_j}/n$。默认采用 $L=\lfloor4(n/100)^{2/9}\rfloor$，以正态分布的 97.5% 分位数构造双侧区间。这里的截距回归采用未经小样本修正的协方差。[Newey 与 West（1987）原文](https://doi.org/10.2307/1913610)
