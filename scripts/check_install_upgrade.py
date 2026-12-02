@@ -21,17 +21,33 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.4.3"
-PREVIOUS_SHA256 = "cfb4877aeddf80163db8d502249bf6542ab2a9415fa00bac2f3d9b5b72fe93cb"
+PREVIOUS_VERSION = "0.4.4"
+PREVIOUS_SHA256 = "2b6df2a49b5a936bbefcb63e5246eba52557bb147b2bb16822ff12c35bbc04b9"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
 SELECTION_API = "/api/research/strategy-selection"
+ROLLING_API = "/api/research/selection-replay"
 RETURN_API = "/api/research/return-evidence"
 EXPECTED_RETURN_SAMPLE = {
     "paired_observations": 300, "active_mean_pp": -0.10288206,
     "model": "ff5", "train_n": 240, "holdout_n": 60,
     "alpha_pp": -0.13552601, "holdout_rmse_pp": 1.71568882,
     "forecasts": 240, "breaches": 15,
+}
+ROLLING_SAMPLE_SETTINGS = {"lookback": 60, "holding": 12, "switch_bps": 10}
+ROLLING_UPGRADE_SETTINGS = {"lookback": 36, "holding": 6, "switch_bps": 25}
+# Independent compounding of the published synthetic monthly panel, rounded to eight places.
+EXPECTED_ROLLING_SAMPLE = {
+    "fixed": "趋势", "clock": "available_at_cutoff", "status": "complete",
+    "folds": 5, "qualified_folds": 5, "expected": 60, "paired": 60, "coverage": 1, "switches": 1,
+    "gross_return_pct": 30.75955713, "net_return_pct": 30.62879757,
+    "fixed_return_pct": 18.32593785, "benchmark_return_pct": 46.18798081, "break_even_bps": 950.87652117,
+}
+EXPECTED_ROLLING_UPGRADE = {
+    "fixed": "趋势", "clock": "available_at_cutoff", "status": "complete",
+    "folds": 8, "qualified_folds": 8, "expected": 48, "paired": 48, "coverage": 1, "switches": 2,
+    "gross_return_pct": 24.83767102, "net_return_pct": 24.21426290,
+    "fixed_return_pct": 14.67235374, "benchmark_return_pct": 43.60145624, "break_even_bps": 415.78528830,
 }
 
 
@@ -357,6 +373,64 @@ def exercise_selection(client):
                    "training_periods": train["periods"], "holdout_periods": later["results"]["holdout"]["periods"]}
 
 
+def verify_archived_selection(client, historical):
+    ref = historical["study_ref"]
+    saved = client.json(SELECTION_API + "?ref=" + ref)
+    require(saved == historical, "The candidate study written by the previous wheel changed")
+    verified = client.json(SELECTION_API + "/verify", {"document": saved})
+    require(verified["matches"] is True and verified["study_ref"] == ref, "Historical candidate selection did not reproduce")
+    return ref
+
+
+def rolling_metrics(study):
+    values = study["results"]["summary"]
+    return {k: round(values[k], 8) if isinstance(values[k], float) else values[k] for k in EXPECTED_ROLLING_SAMPLE}
+
+
+def rolling_report_hash(client, study):
+    report = client.request(ROLLING_API + "/report?ref=" + study["study_ref"])
+    assets = ReportAssets()
+    assets.feed(report.decode())
+    require(study["study_ref"].encode() in report and not assets.external, "Rolling replay report lost its offline evidence")
+    return digest(report)
+
+
+def restore_rolling(client, study):
+    require(not client.json(ROLLING_API)["recent"], "Rolling archive must start empty for independent replay")
+    previous_parents = client.json(SELECTION_API)["recent"]
+    body = {"document": study}
+    ref = study["study_ref"]
+    verified = client.json(ROLLING_API + "/verify", body)
+    require(verified["matches"] is True and verified["study_ref"] == ref and verified["difference_count"] == 0
+            and verified["parent_checked"] > 0 and verified["replay_checked"] > 0, "Portable rolling results did not reproduce")
+    require(not client.json(ROLLING_API)["recent"] and client.json(SELECTION_API)["recent"] == previous_parents,
+            "Read-only rolling verification modified the destination archives")
+    require(client.json(ROLLING_API + "/restore", body) == study and client.json(ROLLING_API + "?ref=" + ref) == study,
+            "Restored rolling selection replay differs from the exported document")
+    returns = client.json(RETURN_API, {"replay_ref": ref})
+    p = returns["provenance"]
+    require((p["replay_ref"], p["selection_ref"], p["selection_freeze_ref"]) ==
+            (ref, study["provenance"]["selection_ref"], study["provenance"]["freeze_ref"]),
+            "Downstream return evidence lost the restored rolling study's source")
+    expected = [(row["date"], row["net_pct"], row["fixed_pct"]) for row in study["results"]["periods"]]
+    observed = [(row["date"], row["portfolio"], row["benchmark"]) for row in returns["inputs"]["rows"]]
+    paired = returns["results"]["uncertainty"]["metrics"]["paired_observations"]
+    require(observed == expected and paired == study["results"]["summary"]["paired"],
+            "Downstream returns differ from the net rolling and fixed study paths")
+    extra = "日期,基准,均衡,趋势,防守,可用时间\n2020-01,1,0,2,3,2020-01-31T22:00:00Z"
+    extended = client.json(ROLLING_API + "/extend", {"replay_ref": ref, "csv": extra})
+    added = extended["results"]
+    require(extended["settings"] == study["settings"] and extended["study_ref"] != ref
+            and extended["provenance"]["freeze_ref"] == study["provenance"]["freeze_ref"]
+            and added["folds"][:-1] == study["results"]["folds"] and added["periods"][:-1] == study["results"]["periods"]
+            and added["summary"]["paired"] == paired + 1 and client.json(ROLLING_API + "?ref=" + ref) == study,
+            "Appending the next available month changed a past decision or its archived returns")
+    return {"study_ref": ref, "verified": True, "verify_left_archive_empty": True, "restored_and_reopened": True,
+            "parent_values_checked": verified["parent_checked"], "rolling_values_checked": verified["replay_checked"],
+            "handoff_paired": paired, "paired_after_append": added["summary"]["paired"],
+            "offline_report_sha256": rolling_report_hash(client, study)}
+
+
 def exercise_return_evidence(client):
     study = client.json(RETURN_API, {"source": "sample"})
     results = study["results"]
@@ -382,7 +456,7 @@ def verify_return_evidence(client, study):
     return True
 
 
-def check(wheel, previous, work, return_example=None, selection_example=None):
+def check(wheel, previous, work, return_example=None, selection_example=None, rolling_example=None):
     require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
     env = work / "fresh-environment"
@@ -415,6 +489,11 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
         require(len(connection["connections"]) == 1, "Prior version did not persist a connection")
         old = produce(app, "archive-on-prior-wheel")
         historical_returns, _ = exercise_return_evidence(app)
+        historical_selection = app.json(SELECTION_API, {"source": "sample", "train_end": "2015-12"})
+        historical_training = historical_selection["results"]["training"]
+        require(historical_training["periods"] == 72 and historical_selection["results"]["holdout"]["periods"] == 48,
+                "Previous wheel did not freeze the historical candidate selection at the supplied date")
+        old_selection_ref = verify_archived_selection(app, historical_selection)
         prior_labs = exercise_labs(app)
         prior_hashes = verify_lab_restore(app, prior_labs)
     legacy = work / "previous-format.zip"
@@ -432,6 +511,14 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
         prior_study = app.json(RETURN_API + "?ref=" + historical_returns["study_ref"])
         require(prior_study == historical_returns and verify_return_evidence(app, prior_study),
                 "The previous public wheel's return evidence changed during upgrade")
+        upgraded_selection_ref = verify_archived_selection(app, historical_selection)
+        rolling = app.json(ROLLING_API, {"selection_ref": old_selection_ref, **ROLLING_UPGRADE_SETTINGS})
+        require(rolling["parent"] == historical_selection and rolling["provenance"]["selection_ref"] == old_selection_ref
+                and rolling["settings"] == ROLLING_UPGRADE_SETTINGS, "Rolling replay lost its previous-wheel parent or settings")
+        measured = rolling_metrics(rolling)
+        require(measured == EXPECTED_ROLLING_UPGRADE, "Archived candidate rolling replay differs from the fixed reference")
+        rolling_receipt = {"study_ref": rolling["study_ref"], "selection_ref": old_selection_ref,
+                           "settings": rolling["settings"], "summary": measured, "offline_report_sha256": rolling_report_hash(app, rolling)}
         after_upgrade = produce(app, "first-after-upgrade", document=document)
         require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on upgrade")
         labs = exercise_labs(app)
@@ -441,6 +528,9 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
         selection, selection_receipt = exercise_selection(app)
     with local_app(python, work / "independent-case" / "app.sqlite3") as app:
         case["results"] = reopen_case(app, package)
+        rolling_receipt["independent_replay"] = restore_rolling(app, rolling)
+        require(rolling_receipt["independent_replay"]["offline_report_sha256"] == rolling_receipt["offline_report_sha256"],
+                "Independent rolling restore changed its offline report")
         require(app.json(SELECTION_API + "/restore", {"document": selection}) == selection,
                 "Clean installation failed to recompute and restore selection")
         linked = app.json(RETURN_API, {"selection_ref": selection["study_ref"]})
@@ -461,10 +551,18 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
                     "Build-host example differs from the installed sample inputs")
             return_receipt.update(transported_ref=transported["study_ref"], transported_sha256=digest(exported_bytes),
                                   transported_replay=verify_return_evidence(app, transported))
+    if rolling_example is not None:
+        payload = rolling_example.read_bytes()
+        transported = json.loads(payload)
+        require(transported["parent"]["provenance"]["source"] == "sample" and transported["settings"] == ROLLING_SAMPLE_SETTINGS
+                and rolling_metrics(transported) == EXPECTED_ROLLING_SAMPLE, "Build-host rolling example differs from the fixed sample")
+        with local_app(python, work / "independent-rolling-example" / "app.sqlite3") as app:
+            rolling_receipt["transported"] = {**restore_rolling(app, transported), "sha256": digest(payload)}
     current = work / "after-upgrade.zip"
     run([state, "backup", "--db", upgraded / "app.sqlite3", "--output", current], work)
 
     restores = {}
+    historical_selection_restores = {}
     for name, archive in [("previous_format", legacy), ("rollback", rollback), ("current", current)]:
         print(f"Verifying and reopening backup: {name}", flush=True)
         inspection = json.loads(run([state, "verify", "--archive", archive, "--json"], work))
@@ -473,6 +571,7 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
         run([state, "restore", "--archive", archive, "--to", target], work)
         with local_app(python, target / "app.sqlite3") as app:
             restores[name] = check_history(app, old, connection)
+            historical_selection_restores[name] = verify_archived_selection(app, historical_selection)
             require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on restore")
             if name == "current":
                 check_history(app, after_upgrade, connection)
@@ -490,6 +589,12 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
                 require(saved_selection == selection, "Candidate selection changed after workspace restore")
                 selection_receipt["restored"] = app.json(SELECTION_API + "/verify", {"document": saved_selection})["matches"]
                 require(selection_receipt["restored"], "Restored strategy selection no longer reproduces")
+                saved_rolling = app.json(ROLLING_API + "?ref=" + rolling["study_ref"])
+                require(saved_rolling == rolling and app.json(ROLLING_API + "/verify", {"document": saved_rolling})["matches"] is True,
+                        "Rolling selection could not be reopened and reproduced after workspace restoration")
+                rolling_receipt["backup_report_sha256"] = rolling_report_hash(app, saved_rolling)
+                require(rolling_receipt["backup_report_sha256"] == rolling_receipt["offline_report_sha256"],
+                        "The restored workspace's rolling report changed")
                 restored = app.json(RETURN_API + "?ref=" + return_study["study_ref"])
                 require(restored == return_study, "Restored return inputs or results changed")
                 return_receipt["restored_replay"] = verify_return_evidence(app, restored)
@@ -501,10 +606,12 @@ def check(wheel, previous, work, return_example=None, selection_example=None):
             "previous": {**previous_deps, "wheel_sha256": PREVIOUS_SHA256}, "first_reports": journeys,
             "upgrade": {"original_unchanged": True, "prior_report_sha256": old["report_sha256"],
                         "upgraded_report_sha256": upgraded_report, "restored_report_sha256": restores,
+                        "prior_selection_ref": old_selection_ref, "upgraded_selection_ref": upgraded_selection_ref,
+                        "prior_selection_freeze_ref": historical_training["freeze_ref"], "restored_selection_refs": historical_selection_restores,
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
             "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case,
             "research_methods": methods, "return_evidence": return_receipt, "strategy_selection": selection_receipt,
-            "search_benchmark": benchmark}
+            "rolling_selection": rolling_receipt, "search_benchmark": benchmark}
 
 
 def main():
@@ -513,10 +620,12 @@ def main():
     parser.add_argument("--previous-wheel", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--selection-example", type=Path, help="restore the exact selection exported on the build host")
+    parser.add_argument("--rolling-example", type=Path, help="independently replay and restore the rolling study exported on the build host")
     parser.add_argument("--return-example", type=Path, help="verify the original study exported on the build host")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="finathink-installed-") as directory:
-        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example, args.selection_example)
+        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example,
+                       args.selection_example, args.rolling_example)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{result['platform']}: {result['previous']['finathink']} → {result['candidate']['finathink']}, "

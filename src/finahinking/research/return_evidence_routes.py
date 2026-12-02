@@ -59,8 +59,16 @@ def route(app, method, path, query, body):
                                    "recent": recent(app)}
             if not params and path == BASE:
                 return document(recent=recent(app))
-            if path == BASE and set(params) == {"source"} and params["source"] in ("sample", "table", "practice", "benchmark", "selection"):
+            if path == BASE and set(params) == {"source"} and params["source"] in ("sample", "table", "practice", "benchmark", "selection", "rolling"):
                 values = {"source": params["source"]}
+                return document()
+            if path == BASE and set(params) == {"replay_ref"}:
+                from .selection_replay_study import archive
+
+                item = archive.read(app, params["replay_ref"])
+                if not item["results"]["summary"]["paired"]:
+                    raise PracticeInputError("请先在滚动重选中取得可比较的留出月份。")
+                values = {"source": "rolling", **params, "source_title": item["provenance"]["title"]}
                 return document()
             if path == BASE and set(params) == {"selection_ref"}:
                 from .selection_study import archive

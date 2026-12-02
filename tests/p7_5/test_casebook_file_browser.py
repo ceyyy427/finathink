@@ -30,7 +30,7 @@ def test_native_download_verify_before_restore_at_phone_width(http_app, observed
         check.press('Space')
         assert check.is_checked()
     page.get_by_role('button', name='预览导出范围').press('Enter')
-    assert page.get_by_role('heading', name='核对将带走的内容').is_visible()
+    page.get_by_role('heading', name='核对将带走的内容').wait_for()
     assert page.get_by_role('table', name='随包带走的全部标的与日期').locator('tbody tr').count() == 2
     assert page.get_by_text('2 份所选实验、3 份必要上游', exact=False).is_visible()
     consent = page.locator('[name=include_snapshot]')
@@ -63,7 +63,7 @@ def test_native_download_verify_before_restore_at_phone_width(http_app, observed
         else:
             page.get_by_label('研究包 JSON').fill(data)
         page.get_by_role('button', name='独立复核研究包').press('Enter')
-        assert page.get_by_role('heading', name='独立复核一致').is_visible()
+        page.get_by_role('heading', name='独立复核一致').wait_for()
         assert page.locator('#case-receipt h3').count() == 5
         fingerprints = page.get_by_role('table', name='SHA-256 内容校验')
         assert fingerprints.locator('thead th').all_inner_texts() == ['对象', '文件声明指纹', '实际内容指纹']
@@ -77,8 +77,11 @@ def test_native_download_verify_before_restore_at_phone_width(http_app, observed
         assert recent_experiments(recipient) == ([], False)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.get_by_role('button', name='确认导入已复核的 5 份实验').press('Enter')
-        assert page.get_by_role('heading', name='研究包已导入').is_visible()
+        page.get_by_role('heading', name='研究包已导入').wait_for()
         assert {r['experiment_ref'] for r in recent_experiments(recipient)[0]} == set(refs.values())
+        # Keep the receiving HTTP server alive until this final document's
+        # assets have loaded, including the requests started by its scripts.
+        page.wait_for_load_state("networkidle")
 
 
 def test_preview_wraps_long_dataset_source_and_symbol_with_wide_fallback_fonts(http_app, observed_page):

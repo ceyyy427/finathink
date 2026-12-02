@@ -2,19 +2,16 @@
 
 from importlib.resources import files
 
-from .return_layout import _STYLE, _e, _facts, _field, _n, _select, _table
+from .return_layout import _STYLE, _e, _facts, _field, _hidden, _n, _select, _table, _upload
 from .return_panel import FREQUENCIES
 from .return_sources import FRENCH3_URL, FRENCH_BASE
-from .selection_inputs import BASIS
+from .selection_inputs import BASIS, candidate_label
 
 BASE = "/research/strategy-selection"
 API = "/api" + BASE
 TITLE = "候选策略比较"
 SOURCES = {"sample": "合成样例", "table": "自己的收益表", "french": "美国十行业原表"}
 _REASON = {"late": "披露晚于训练截止", "undated": "缺少可用时间", "missing": "收益缺失"}
-_INDUSTRY_NAMES = {"NoDur": "非耐用消费品", "Durbl": "耐用消费品", "Manuf": "制造", "Enrgy": "能源",
-                   "HiTec": "高科技", "Telcm": "电信", "Shops": "商贸及部分服务", "Hlth": "医疗",
-                   "Utils": "公用事业", "Other": "其他行业"}
 CHART_STYLE = """
 .sel-plot{display:grid;gap:.65rem;margin:1rem 0;max-width:52rem}
 .sel-line{display:grid;grid-template-columns:minmax(3.5rem,auto) minmax(3rem,1fr) 6rem;align-items:center;gap:.65rem}
@@ -25,28 +22,6 @@ CHART_STYLE = """
 @media(prefers-color-scheme:dark){.sel-bar{background:#53a58e}.sel-minus{background:#cf9052}}
 @media print{.sel-section{break-inside:avoid}.sel-track,.sel-bar{print-color-adjust:exact}}
 """
-
-
-def _hidden(name, value):
-    return f'<input type="hidden" name="{_e(name)}" value="{_e(value)}">'
-
-
-def _upload(key, label, values, *, archive=False, zipped=False):
-    gap = " " if label[-1].isascii() else ""
-    typ = ".json" if archive else ".zip,.csv" if zipped else ".csv"
-    limit = 4_000_000 if archive else 650_000
-    sign = ' data-encoding="base64"' if zipped else ""
-    target = ' data-ret-target' if not zipped else ""
-    kept = ""
-    if zipped:
-        kept = (f'<input type="hidden" name="{key}_file" data-ret-target value="{_e(values.get(key + "_file"))}">')
-    field = key + "_csv" if zipped else key
-    status = "已保留选中的原表。" if zipped and values.get(key + "_file") else ""
-    return (f'<div data-ret-upload><label data-ret-picker hidden>选择{label}{gap}文件'
-            f'<input type="file" accept="{typ}"{sign} data-limit="{limit}"></label>{kept}'
-            f'<label>{label}{gap}正文<textarea name="{field}" data-ret-text{target} rows="4" spellcheck="false">'
-            f'{_e(values.get(field))}</textarea></label><p role="status" class="lab-note">{status}</p>'
-            '<button type="button" hidden data-ret-undo>撤回文件</button></div>')
 
 
 def _entry(csrf, v):
@@ -115,7 +90,7 @@ def _results(item):
     t, h = item["results"]["training"], item["results"]["holdout"]
     p, inputs = item["provenance"], item["inputs"]
     def label(name):
-        return f"{_INDUSTRY_NAMES[name]}（{name}）" if p["source"] == "french" and name in _INDUSTRY_NAMES else name
+        return candidate_label(name, p["source"])
     winner, ranking = t["selected"], t["ranking"]
     name = label(winner) if winner else "等待补齐共同训练期"
     clock = ("训练期仅使用截止日 UTC 日终前已取得的完整行。" if t["clock"] == "available_at_cutoff" else
@@ -176,6 +151,8 @@ def page(app, values, *, item=None, error="", receipt=None, recent=(), action=""
         if item["results"]["holdout"]["periods"]:
             inner += f'<p><a href="/research/return-evidence?selection_ref={ref}">用入选方案的留出期继续研究收益与风险</a></p>'
         if item["results"]["training"]["selected"]:
+            if item["inputs"]["frequency"] == "monthly":
+                inner += f'<p><a href="/research/selection-replay?selection_ref={ref}">比较定期重选与固定持有</a></p>'
             inner += (f'<details class="lab-card"{" open" if action == "extend" else ""}><summary>追加后续收益</summary>'
                       '<p>沿用原表的候选、币种和费用口径，填最后一期之后的新日期。每次追加都会留下独立档案。</p>'
                       f'<form class="lab-form" method="post" action="{BASE}/extend" data-research-submit>'

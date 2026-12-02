@@ -430,6 +430,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-root', required=True, type=Path)
     parser.add_argument('--selection-example-output', type=Path, help='export the verified synthetic candidate selection')
+    parser.add_argument('--rolling-example-output', type=Path, help='export the verified synthetic rolling selection replay')
     parser.add_argument('--return-example-output', type=Path, help='export the verified synthetic return study')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--examples-output', type=Path, help='write importable examples generated from this fresh fixture workspace')
@@ -450,6 +451,19 @@ def main():
         if args.selection_example_output is not None:
             args.selection_example_output.write_text(
                 json.dumps(selection, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+        rolling_api = '/api/research/selection-replay'
+        rolling = post(rolling_api, {'source': 'sample'})
+        rolling_ref = rolling['study_ref']
+        summary = rolling['results']['summary']
+        assert (summary['folds'], summary['paired'], summary['switches']) == (5, 60, 1)
+        assert rolling['parent']['study_ref'] == rolling['provenance']['selection_ref']
+        assert json.loads(get(rolling_api + '?ref=' + rolling_ref)) == rolling
+        assert post(rolling_api + '/verify', {'document': rolling})['matches']
+        rolling_report = get(rolling_api + '/report?ref=' + rolling_ref)
+        assert rolling_ref.encode() in rolling_report
+        if args.rolling_example_output is not None:
+            args.rolling_example_output.write_text(
+                json.dumps(rolling, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         returns_api = '/api/research/return-evidence'
         return_study = post(returns_api, {'source': 'sample'})
         assert json.loads(get(returns_api + '?ref=' + return_study['study_ref'])) == return_study
@@ -540,6 +554,8 @@ def main():
     for _ in range(2):
         reopened = LocalApplication(LocalAppConfig(db_path=str(restored), offline=True))
         try:
+            assert reopened.route('GET', rolling_api + '?ref=' + rolling_ref)[2] == rolling
+            assert reopened.route('GET', rolling_api + '/report?ref=' + rolling_ref)[2].encode() == rolling_report
             assert reopened.route('GET', '/api/research/learning/assessments/'+assessment_id)[2]['sample_count'] == 1
             assert reopened.route('GET', '/api/research/learning/pairs/'+pair_id)[2]['status'] == 'AVAILABLE'
             assert reopened.route('GET', '/api/research/panels/saved')[2]["panels"] == [saved_panel]

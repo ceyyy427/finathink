@@ -71,7 +71,10 @@ def _validated_inputs(item):
     if (not isinstance(p, dict) or not isinstance(p.get("source"), str) or p["source"] not in SOURCE_FIELDS
             or any(not isinstance(p.get(k), str) or not 0 < len(p[k]) <= 500 for k in ("title", "description", "data_mode"))):
         raise PracticeInputError("档案的来源名称、口径或资料类型无效。")
-    for k in ("parent_study_ref", "practice_ref", "benchmark_ref", "snapshot_ref", "selection_ref", "selection_freeze_ref", "submitted_sha256"):
+    if p["source"] == "rolling" and not {"replay_ref", "selection_ref", "selection_freeze_ref"} <= p.keys():
+        raise PracticeInputError("滚动重选的收益档案缺少原决策路径或固定方案的指纹。")
+    for k in ("parent_study_ref", "practice_ref", "benchmark_ref", "snapshot_ref", "selection_ref", "selection_freeze_ref",
+              "replay_ref", "submitted_sha256"):
         if k in p:
             require_ref(p[k])
     if (not isinstance(inputs, dict) or set(inputs) != {"rows", "options", "frequency", "factor_vintage"}
@@ -124,7 +127,7 @@ def _validated_inputs(item):
     requested = p.get("requested")
     if not isinstance(requested, dict) or set(requested) - {"start", "end", "as_of"}:
         raise PracticeInputError("档案缺少选定日期范围和截止条件。")
-    _, replayed, subset = normalize(raw, inputs["frequency"], **requested)
+    _, replayed, subset = normalize(raw, inputs["frequency"], keep_empty_months=p["source"] == "rolling", **requested)
     if digest(replayed) != digest(normalized) or subset["as_of"] != info.get("as_of"):
         raise PracticeInputError("档案中的冻结记录超出了声明的日期或可用时点范围。")
     if vintage is not None and info.get("as_of") and (

@@ -22,7 +22,8 @@ FRENCH_BASE = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/"
 FRENCH5_URL = FRENCH_BASE + "ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip"
 FRENCH3_URL = FRENCH_BASE + "ftp/F-F_Research_Data_Factors_CSV.zip"
 SOURCE_FIELDS = {"sample": set(), "table": {"rows", "csv", "source_name", "currency"},
-                 "practice": {"practice_ref"}, "benchmark": {"benchmark_ref"}, "selection": {"selection_ref"}}
+                 "practice": {"practice_ref"}, "benchmark": {"benchmark_ref"}, "selection": {"selection_ref"},
+                 "rolling": {"replay_ref"}}
 OPTION_KEYS = {"model", "lags", "block_length", "window", "confidence"}
 COMMON = {"source", "frequency", "start", "end", "as_of", "options",
           "factor_file", "factor_csv", "factor_available_at", *OPTION_KEYS}
@@ -57,6 +58,10 @@ def example_csv():
 
 
 def _source(app, source, values):
+    if source == "rolling":
+        from .selection_replay_study import archive, return_series
+
+        return return_series(archive.read(app, require_ref(values.get("replay_ref"))))
     if source == "sample":
         return ("monthly", sample_rows(), {"title": "合成组合与市场基准", "data_mode": "synthetic",
                 "description": "300 个月的教学数据，包含共同市场暴露、持续性扰动和间歇性回撤。"})
@@ -198,7 +203,7 @@ def prepare(app, values):
         raise PracticeInputError("请提交研究表单或 JSON 对象。")
     implied = ("table" if {"rows", "csv"} & values.keys() else "benchmark" if "benchmark_ref" in values
                else "practice" if "practice_ref" in values else "sample")
-    source = values.get("source", "selection" if "selection_ref" in values else implied)
+    source = values.get("source", "rolling" if "replay_ref" in values else "selection" if "selection_ref" in values else implied)
     if not isinstance(source, str) or source not in SOURCE_FIELDS or set(values) - (COMMON | SOURCE_FIELDS[source]):
         raise PracticeInputError("输入字段和所选来源不匹配，请选择当前表单或 API 支持的来源。")
     if "options" in values and OPTION_KEYS.intersection(values):
@@ -213,7 +218,7 @@ def prepare(app, values):
     filters = {k: values[k] for k in ("start", "end", "as_of") if values.get(k) not in (None, "")}
     if any(not isinstance(v, str) for v in filters.values()):
         raise PracticeInputError("请用有效的日期或带时区的截止时间指定研究范围。")
-    freq, rows, coverage = normalize(rows, freq, **filters)
+    freq, rows, coverage = normalize(rows, freq, keep_empty_months=source == "rolling", **filters)
     overlay = _attach(rows, freq, values, coverage, provenance.get("price_currency"))
     provenance.update(source=source, coverage=coverage, requested=filters)
     if overlay:

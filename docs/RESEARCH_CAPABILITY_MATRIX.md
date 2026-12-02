@@ -1,12 +1,12 @@
 # 从研究问题选择工具
 
-在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 37 个问题。用“五池”“事件”“ETF”“成本”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
+在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 39 个问题。用“五池”“事件”“ETF”“重选”“成本”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
 
 | 我想做什么 | 可以获得什么 | 在应用中打开 |
 | --- | --- | --- |
 | 准备数据 | 首份研究报告、多标的行情覆盖、接口捕获回执、时点面板 | 第一份研究报告、CSV / JSON 行情导入、数据接口、研究面板 |
 | 研究因子 | 可执行因子定义、受控假设、跨窗评分卡、逐项排名与排除理由 | 因子库、因子实验、因子检验、横截面筛选、排名后验检验 |
-| 验证策略 | 股票和 ETF 的逐笔纸面账本、费用和基准、滚动样本外验证 | 纸面策略、策略验证室、自选基准比较、候选策略比较 |
+| 验证策略 | 股票和 ETF 的逐笔纸面账本、费用和基准、滚动样本外验证与换选成本 | 纸面策略、策略验证室、自选基准比较、候选策略比较、滚动重选 |
 | 衡量组合风险 | 股票、ETF 与现金的情景损益、历史尾部损失、冲击倍数和损益归因 | 组合压力实验 |
 | 协作研究 | 五类分析师与研究经理的证据、Codex 交接、本机模型的窗口解释 | 模型与 Codex 研究台、模型连接与解释 |
 | 学习和复盘 | 中文方法和反例、冻结研究池、结算与版本化成对复跑 | 知识学习、研究池、复盘与学习 |
@@ -111,6 +111,7 @@ ollama serve
 | 在新工作区保存复核一致的档案，再用同份收益换模型或窗口 | `POST /api/research/return-evidence/restore`、`POST /api/research/return-evidence/rerun` |
 | 下载收益证据与离线报告 | `GET /api/research/return-evidence?ref=…`、`GET /api/research/return-evidence/report?ref=…` |
 | 冻结候选、追加观察、复核或恢复 | `POST /api/research/strategy-selection`，同入口下的 `/extend`、`/verify`、`/restore` |
+| 滚动重选、对照固定持有与换选成本 | `POST /api/research/selection-replay`，同入口下的 `/verify`、`/restore`、`/report`。用 `replay_ref` 可将计费后的路径带入收益证据实验室。[步骤与十行业案例](ROLLING_SELECTION.md) |
 | 冻结 Pitch 并观察到期结果 | `POST /api/research/pitch`、`POST /api/research/pitch/observe` |
 | 核对本机方法资料 | `GET /api/research/method-check` |
 

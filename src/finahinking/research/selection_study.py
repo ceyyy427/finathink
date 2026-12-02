@@ -24,8 +24,11 @@ def build(inputs, provenance):
 
 
 def create(values):
-    inputs, p = source_inputs(values)
-    return build(inputs, {**p, "base_periods": len(inputs["rows"]), "extensions": []})
+    return initial(*source_inputs(values))
+
+
+def initial(inputs, provenance):
+    return build(inputs, {**provenance, "base_periods": len(inputs["rows"]), "extensions": []})
 
 
 def extend(original, csv):
@@ -53,7 +56,7 @@ def extend(original, csv):
     return build({**inputs, "rows": inputs["rows"] + appended}, {**p, "extensions": [*p["extensions"], record]})
 
 
-def _validate_inputs(item):
+def validated_inputs(item):
     inputs, p = item["inputs"], item["provenance"]
     if not isinstance(inputs, dict) or set(inputs) != {"frequency", "candidates", "train_end", "currency", "rows", "basis"}:
         raise PracticeInputError("档案的冻结输入结构有误。")
@@ -132,5 +135,5 @@ def verify(data):
             raise PracticeInputError("请选用不超过 4 MB 的研究档案。")
         data = parse_json(data)
     item = envelope(data)
-    results = evaluate(_validate_inputs(item))
+    results = evaluate(validated_inputs(item))
     return item, compare_results(item["study_ref"], METHOD, item["results"], results)
