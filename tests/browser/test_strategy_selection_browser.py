@@ -69,6 +69,8 @@ def test_freeze_extend_and_open_offline_report(engine, http_app, tmp_path):
         offline.goto(local.as_uri())
         assert offline.get_by_role("heading", name="候选策略比较报告").is_visible()
         assert offline.get_by_text("冻结选择 · 趋势", exact=True).is_visible()
+        offline.get_by_text("查阅原表与统计方法", exact=True).click()
+        assert offline.get_by_role("link", name="整组比较 · White（2000）").is_visible()
         assert offline.locator("script,form,[src],link[rel=stylesheet]").count() == 0
         assert offline.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors

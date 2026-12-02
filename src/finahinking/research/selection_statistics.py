@@ -150,11 +150,14 @@ def evaluate(inputs):
     training = train(inputs)
     winner = training["selected"]
     later = selected_rows(inputs, winner)
-    observed = len(later)
-    if not later:
+    if not winner or not later:
+        dates = [row["date"] for row in inputs["rows"] if row["date"] > inputs["train_end"]]
+        expected = (_month(dates[-1]) - _month(inputs["train_end"]) if dates and inputs["frequency"] == "monthly" else len(dates))
         return {"training": training, "holdout": {"status": "pending" if winner else "unselected",
-                "submitted": 0, "first": None, "last": None, "periods": 0, "expected": 0, "mean_active_pp": None,
-                "hac_ci_pp": None, "bootstrap_ci_pp": None, "summary": "等待冻结候选的后续收益。" if winner else "请先补齐训练资料。"}}
+                "submitted": len(dates), "first": dates[0] if dates else None, "last": dates[-1] if dates else None,
+                "periods": 0, "expected": expected, "mean_active_pp": None, "hac_ci_pp": None, "bootstrap_ci_pp": None,
+                "summary": "等待冻结候选的后续收益。" if winner else f"已提交 {len(dates)} 个后续观测。先补齐训练资料并冻结候选，才能评估留出表现。"}}
+    observed = len(later)
     first, last = later[0]["date"], later[-1]["date"]
     # A leading empty month keeps coverage from silently starting with the first successful return.
     if inputs["frequency"] == "monthly" and _next_end(inputs["train_end"]) != first:

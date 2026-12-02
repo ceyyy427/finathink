@@ -120,7 +120,9 @@ def test_missing_months_count_towards_coverage_and_holdout_never_uses_the_traini
     assert h["periods"] == 12 and h["expected"] == 24 and h["hac_ci_pp"] is None
     sparse = study([raw[0], *raw[1:97:2], *raw[97:]], train_end="2017-12")
     assert sparse["results"]["training"]["expected"] == 96 and not sparse["results"]["training"]["selected"]
-    assert sparse["results"]["holdout"]["status"] == "unselected"
+    held = sparse["results"]["holdout"]
+    assert held["status"] == "unselected" and held["submitted"] == held["expected"] == 24
+    assert held["mean_active_pp"] is None
 
 
 def test_degenerate_nonpositive_and_no_joint_rows_are_explained():

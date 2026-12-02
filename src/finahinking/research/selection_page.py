@@ -93,6 +93,24 @@ def _plot(train, test):
     return '<figure class="sel-plot"><figcaption>相对基准的每期平均收益差（百分点）</figcaption>' + "".join(bars) + "</figure>"
 
 
+def _references(p):
+    sources = [
+        ("整组比较 · White（2000）", "https://doi.org/10.1111/1468-0262.00152"),
+        ("区块重抽 · Politis 与 Romano（1994）", "https://doi.org/10.1080/01621459.1994.10476870"),
+        ("单项校正 · Holm（1979）", "https://www.jstor.org/stable/4615733"),
+    ]
+    if p["source"] == "french":
+        sources[:0] = [("十行业组合构造", FRENCH_BASE + "Data_Library/det_10_ind_port.html"),
+                       ("十行业月表 ZIP", FRENCH_BASE + "ftp/10_Industry_Portfolios_CSV.zip"), ("市场因子月表 ZIP", FRENCH3_URL)]
+    links = "".join(f'<li><a href="{url}" rel="noreferrer">{name}</a></li>' for name, url in sources)
+    labels = {"industry": "十行业 CSV", "market": "市场因子 CSV", "csv": "首次提交的 CSV"}
+    fingerprints = "".join(f'<li>{labels[k]} · <code>{_e(v)}</code></li>' for k, v in sorted(p["files"].items()))
+    for extra in p["extensions"]:
+        fingerprints += (f'<li>追加 {_e(extra["start"])} 至 {_e(extra["end"])} · <code>{_e(extra["csv_sha256"])}</code></li>')
+    return ('<details class="lab-card"><summary>查阅原表与统计方法</summary><ul>' + links
+            + '</ul><p>CSV 正文的 SHA-256。原始 ZIP 使用解包后的 CSV 正文。</p><ul>' + fingerprints + '</ul></details>')
+
+
 def _results(item):
     t, h = item["results"]["training"], item["results"]["holdout"]
     p, inputs = item["provenance"], item["inputs"]
@@ -141,7 +159,7 @@ def _results(item):
             f'<section id="holdout" class="lab-card sel-section"><h2>入选方案在后来表现如何？</h2>{interval}'
             f'<p>{_e(h["summary"])}</p>{holdout_table}<details><summary>查看冻结编号</summary>'
             f'<p>训练选择 <code>{_e(t["freeze_ref"])}</code></p><p>完整研究 <code>{_e(item["study_ref"])}</code></p>'
-            '</details></section>')
+            '</details></section>' + _references(p))
 
 
 def page(app, values, *, item=None, error="", receipt=None, recent=(), action=""):
