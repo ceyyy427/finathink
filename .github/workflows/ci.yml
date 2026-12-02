@@ -94,7 +94,7 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist .
           options=()
           if [[ "${{ matrix.python-version }}" == "3.11" ]]; then
-            options+=(--examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json)
+            options+=(--examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json --selection-example-output dist/finathink-strategy-selection-example.json)
           fi
           python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" "${options[@]}"
       - name: Share the Linux wheel and examples
@@ -108,6 +108,7 @@ jobs:
             dist/*.whl
             dist/finathink-phase33-examples.zip
             dist/finathink-return-evidence-example.json
+            dist/finathink-strategy-selection-example.json
       - name: Diff whitespace
         run: git diff --check
 

@@ -93,3 +93,43 @@ def test_fileless_accessible_recovery_without_javascript(engine, http_app):
         assert p.get_by_text("冻结选择 · 趋势", exact=True).is_visible()
     finally:
         context.close()
+
+
+def test_upload_two_original_format_archives_from_knowledge_entry(engine, http_app, tmp_path):
+    """Exercise two real file pickers with tiny synthetic French-format originals."""
+    from zipfile import ZipFile
+
+    from finahinking.research.selection_inputs import INDUSTRIES
+
+    _, browser = engine
+    _, host = http_app
+    header = "This file was created using the 202609 CRSP database.\n"
+    industries = [header, "Average Value Weighted Returns -- Monthly", "," + ",".join(INDUSTRIES)]
+    market = [header, ",Mkt-RF,SMB,HML,RF"]
+    for i in range(60):
+        month = f"{2010 + i // 12}{i % 12 + 1:02}"
+        industries.append(",".join([month, *(str((j * 7 + i * 3) % 17 / 5) for j in range(10))]))
+        market.append(f"{month},.3,0,0,.1")
+    context = browser.new_context(accept_downloads=True)
+    try:
+        p = context.new_page()
+        p.goto(host + "/knowledge/items/overfitting")
+        p.get_by_role("link", name="用全部候选检验挑选第一名的影响").click()
+        p.get_by_role("link", name="美国十行业原表").click()
+        for key, field, lines in (("industry", "行业原表", industries), ("market", "市场因子原表", market)):
+            file = tmp_path / f"{key}.zip"
+            with ZipFile(file, "w") as z:
+                z.writestr(key + ".csv", "\n".join(lines) + "\n\n")
+            picker = p.get_by_label(f"选择{field}文件")
+            picker.wait_for(state="visible")
+            picker.set_input_files(file)
+            p.get_by_text(f"已载入 {key}.zip。", exact=True).wait_for()
+        p.get_by_role("button", name="比较并冻结入选方案").click()
+        p.get_by_role("heading", name="美国十行业组合与市场基准").wait_for()
+        assert p.get_by_role("table", name="训练期全部候选").locator("tbody tr").count() == 10
+        ref = parse_qs(urlsplit(p.url).query)["ref"][0]
+        study = p.request.get(host + API + "?ref=" + ref).json()
+        assert study["provenance"]["vintages"] == {"industry": "202609", "market": "202609"}
+        assert study["results"]["training"]["periods"] == 48 and study["results"]["holdout"]["periods"] == 12
+    finally:
+        context.close()

@@ -429,6 +429,7 @@ def portable_journey(root, source_get, source_post, cases, *, collect_examples=F
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-root', required=True, type=Path)
+    parser.add_argument('--selection-example-output', type=Path, help='export the verified synthetic candidate selection')
     parser.add_argument('--return-example-output', type=Path, help='export the verified synthetic return study')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--examples-output', type=Path, help='write importable examples generated from this fresh fixture workspace')
@@ -442,6 +443,13 @@ def main():
         return 0
     db = root / 'original' / 'app.sqlite3'
     with http_workspace(db) as (app, get, post):
+        selection_api = '/api/research/strategy-selection'
+        selection = post(selection_api, {'source': 'sample'})
+        assert selection['results']['training']['reality_check_p'] == .087
+        assert post(selection_api + '/verify', {'document': selection})['matches']
+        if args.selection_example_output is not None:
+            args.selection_example_output.write_text(
+                json.dumps(selection, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         returns_api = '/api/research/return-evidence'
         return_study = post(returns_api, {'source': 'sample'})
         assert json.loads(get(returns_api + '?ref=' + return_study['study_ref'])) == return_study

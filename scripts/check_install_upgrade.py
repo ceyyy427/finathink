@@ -382,7 +382,7 @@ def verify_return_evidence(client, study):
     return True
 
 
-def check(wheel, previous, work, return_example=None):
+def check(wheel, previous, work, return_example=None, selection_example=None):
     require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
     env = work / "fresh-environment"
@@ -447,6 +447,13 @@ def check(wheel, previous, work, return_example=None):
         selection_receipt["handoff_periods"] = linked["results"]["uncertainty"]["metrics"]["paired_observations"]
         require(selection_receipt["handoff_periods"] == 25, "Selected holdout bridge lost source observations")
         return_receipt["independent_replay"] = verify_return_evidence(app, return_study)
+        if selection_example is not None:
+            encoded = selection_example.read_bytes()
+            transported_selection = json.loads(encoded)
+            require(transported_selection["results"]["training"]["freeze_ref"] == selection_receipt["freeze_ref"]
+                    and app.json(SELECTION_API + "/restore", {"document": transported_selection}) == transported_selection,
+                    "The build-host candidate comparison did not reproduce on this installation")
+            selection_receipt.update(transported_ref=transported_selection["study_ref"], transported_sha256=digest(encoded))
         if return_example is not None:
             exported_bytes = return_example.read_bytes()
             transported = json.loads(exported_bytes)
@@ -505,10 +512,11 @@ def main():
     parser.add_argument("--wheel", required=True, type=Path)
     parser.add_argument("--previous-wheel", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--selection-example", type=Path, help="restore the exact selection exported on the build host")
     parser.add_argument("--return-example", type=Path, help="verify the original study exported on the build host")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="finathink-installed-") as directory:
-        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example)
+        result = check(args.wheel.resolve(), args.previous_wheel.resolve(), Path(directory), args.return_example, args.selection_example)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{result['platform']}: {result['previous']['finathink']} → {result['candidate']['finathink']}, "

@@ -17,6 +17,11 @@ def check(directory):
     return_file = (directory / "finathink-return-evidence-example.json").read_bytes()
     return_sha = hashlib.sha256(return_file).hexdigest()
     return_study = json.loads(return_file)
+    selection_example = (directory / "finathink-strategy-selection-example.json").read_bytes()
+    sample = json.loads(selection_example)
+    if sample["provenance"]["source"] != "sample" or sample["results"]["training"]["selected"] != "趋势":
+        raise ValueError("Expected the build-host synthetic candidate selection")
+    selection_sha = hashlib.sha256(selection_example).hexdigest()
     selection_public = json.loads((directory / "finathink-strategy-selection-public.json").read_text(encoding="utf-8"))
     report_hash = hashlib.sha256((directory / "finathink-strategy-selection-report.html").read_bytes()).hexdigest()
     if (selection_public.get("offline_report_sha256") != report_hash or selection_public.get("status") != "passed" or not selection_public["clean_verification"]["matches"]
@@ -105,6 +110,8 @@ def check(directory):
         # Each host also freezes its own exact floats, whose last bits may vary.
         return_comparison = {key: value for key, value in returns.items() if key != "study_ref"}
         selection = receipt["strategy_selection"]
+        if selection.get("transported_sha256") != selection_sha or selection.get("transported_ref") != sample["study_ref"]:
+            raise ValueError(f"{label} could not verify and restore the published candidate-selection example")
         if (selection["winner"], selection["training_periods"], selection["family_p"], selection["holdout_periods"],
                 selection["handoff_periods"], selection["restored"]) != ("趋势", 96, .087, 25, 25, True):
             raise ValueError(f"{label} did not freeze, append, restore and hand off the selection trial")

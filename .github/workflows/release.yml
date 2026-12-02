@@ -42,7 +42,7 @@ jobs:
         run: |
           rm -rf dist
           python -m pip wheel --no-deps --wheel-dir dist .
-          python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" --examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json
+          python scripts/clean_install.py --wheel "$(find dist -name 'finathink-*.whl' -print -quit)" --examples-output dist/finathink-phase33-examples.zip --return-example-output dist/finathink-return-evidence-example.json --selection-example-output dist/finathink-strategy-selection-example.json
           git archive --format=tar.gz --output="dist/finathink-${GITHUB_REF_NAME}.tar.gz" "$GITHUB_SHA"
           cp docs/verification/phase34-codex-synthetic.json dist/finathink-codex-synthetic-receipt.json
           cp docs/verification/strategy-selection-public.html dist/finathink-strategy-selection-report.html

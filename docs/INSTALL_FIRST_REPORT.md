@@ -75,7 +75,7 @@ python -m finahinking.first_report_trial aggregate --roster participants.txt ./r
 
 发布附件 `finathink-return-evidence-example.json` 是由安装版导出的合成收益研究。在实验室的档案复核入口选择这份 JSON，可逐项比较本机复算与原始结果。`finathink-return-evidence-public.json` 列出公开 French 数据的来源、原始文件摘要和参考统计量。[本机收益证据实验室](http://127.0.0.1:8765/research/return-evidence)
 
-发布附件 `finathink-strategy-selection-report.html` 可直接离线阅读。`finathink-strategy-selection-public.json` 保存十行业候选比较的整组检验、留出结果及空工作区复核回执。[重做这份候选比较](STRATEGY_SELECTION.md)
+发布附件 `finathink-strategy-selection-report.html` 可直接离线阅读。`finathink-strategy-selection-example.json` 是可在新工作区复核和恢复的合成候选研究。`finathink-strategy-selection-public.json` 保存十行业候选比较的整组检验、留出结果及空工作区复核回执。[重做这份候选比较](STRATEGY_SELECTION.md)
 
 同一发布页的 `install-macos.json` 和 `install-linux.json` 记录了 wheel 摘要、两条首跑报告、旧版实验复算、升级与恢复，以及 10,000 项检索耗时。两份回执的 `return_evidence` 还记录 300 个月合成收益的样本量、留出误差和尾部突破次数，附有独立工作区和备份恢复后的复算结果。`first-report-browser.zip` 附有桌面、移动截图和浏览器测试结果。真人试用人数按授权回执单独统计。[GitHub 发布附件](https://github.com/ceyyy427/finathink/releases/tag/v0.4.4)
 

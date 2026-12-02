@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download v0.4.3 --repo ceyyy427/finathink --pattern 'finathink-0.4.3-py3-none-any.whl' --dir previous
       - name: First reports, historical workspace upgrade, restore and catalog search
-        run: python -I scripts/check_install_upgrade.py --wheel dist/*.whl --previous-wheel previous/*.whl --return-example dist/finathink-return-evidence-example.json --output evidence/install-${{ matrix.label }}.json
+        run: python -I scripts/check_install_upgrade.py --wheel dist/*.whl --previous-wheel previous/*.whl --return-example dist/finathink-return-evidence-example.json --selection-example dist/finathink-strategy-selection-example.json --output evidence/install-${{ matrix.label }}.json
       - name: Install wheel, Chromium and WebKit for the browser trial
         if: matrix.label == 'linux'
         run: |
