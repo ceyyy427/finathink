@@ -74,6 +74,11 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.5 - 2026-12-02
+
+- 新增滚动重选。可从一份已冻结的候选研究回看当时可用的共同月份，定期重选策略，并与最初入选方案及市场基准比较。逐次决定记录入选者、换选成本和持有期覆盖。[滚动方法与公开算例](docs/ROLLING_SELECTION.md)
+- 发布附件提供可离线阅读的美国十行业回顾报告，以及可在空白工作区复算的合成档案。升级工具保留 v0.4.4 的候选研究，可从旧档案直接发起滚动重选。[安装、升级与复核](docs/INSTALL_FIRST_REPORT.md)
+
 ## 0.4.4 - 2026-12-02
 
 - 新增候选策略比较。可在同一组训练日期比较 2 至 20 个候选，核对整组 White Reality Check 和各候选 Holm 校正结果，冻结选择后逐期追加留出收益。

@@ -23,7 +23,8 @@ def compare_results(study_ref, version, expected_results, actual):
             return
         checked += 1
         if type(expected) in (float, int) and type(recalculated) in (float, int):
-            matches = (expected == recalculated if type(expected) is type(recalculated) is int
+            # Counts and identifiers may arrive as 1.0, but must match the recomputed integer exactly.
+            matches = (expected == recalculated if type(recalculated) is int
                        else math.isclose(expected, recalculated, rel_tol=REL_TOL, abs_tol=ABS_TOL))
         else:
             matches = type(expected) is type(recalculated) and expected == recalculated

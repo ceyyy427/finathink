@@ -2,13 +2,84 @@
 
 import hashlib
 import json
+import math
 import struct
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from check_install_upgrade import EXPECTED_RETURN_SAMPLE, PREVIOUS_SHA256, PREVIOUS_VERSION
+from check_install_upgrade import (
+    EXPECTED_RETURN_SAMPLE,
+    EXPECTED_ROLLING_SAMPLE,
+    EXPECTED_ROLLING_UPGRADE,
+    PREVIOUS_SHA256,
+    PREVIOUS_VERSION,
+    ROLLING_SAMPLE_SETTINGS,
+    ROLLING_UPGRADE_SETTINGS,
+    rolling_metrics,
+)
+
+
+def check_public_rolling(directory):
+    receipt = json.loads((directory / "finathink-rolling-selection-public.json").read_bytes())
+    report = (directory / "finathink-rolling-selection-report.html").read_bytes()
+    if (receipt.get("schema") != "finathink.rolling-selection-public-check.v1" or receipt.get("status") != "passed"
+            or receipt["offline_report_sha256"] != hashlib.sha256(report).hexdigest()
+            or receipt["study_ref"].encode() not in report or receipt["settings"] != ROLLING_SAMPLE_SETTINGS):
+        raise ValueError("Public rolling report and receipt differ in scope, study or settings")
+    if b"<script" in report.lower() or "逐月持有与收益".encode() in report:
+        raise ValueError("Public rolling report includes scripts or the individual monthly ledger")
+    source_hashes = {"industry": "cee051709825e60cc38f2aff01c2dec52265aa7ea4a1fefa023a2c8114a5166e",
+                     "market": "b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618"}
+    if any(receipt["sources"][k]["zip_sha256"] != sha for k, sha in source_hashes.items()):
+        raise ValueError("Public rolling study uses a different French data vintage")
+    summary = receipt["summary"]
+    totals = {"gross_return_pct": 756.8320607775743, "net_return_pct": 750.0013476663904,
+              "fixed_return_pct": 289.7403117995310, "benchmark_return_pct": 635.9577640823447,
+              "break_even_bps": 937.7726695087959}
+    if ((summary["fixed"], summary["clock"], summary["folds"], summary["switches"], summary["paired"]) !=
+            ("Enrgy", "retrospective", 20, 8, 240) or len(receipt["decisions"]) != 20
+            or any(not math.isclose(summary[key], value, abs_tol=1e-9, rel_tol=0) for key, value in totals.items())):
+        raise ValueError("Public rolling selections, costs or compounded results have changed")
+    reference = receipt["independent_comparison"]
+    clean = receipt["clean_replay"]
+    restore_checks = ("verified", "verify_left_archive_empty", "restored", "reopened",
+                      "full_report_byte_identical_after_restore", "summary_report_byte_identical_after_restore")
+    if ((reference["source_return_cells_checked"], reference["folds_checked"], reference["periods_checked"]) != (3300, 20, 240)
+            or not 0 <= reference["max_abs_error"] <= reference["absolute_tolerance"] <= 1e-9
+            or clean["difference_count"] != 0 or clean["restored_pair_count"] != 240
+            or not all(clean.get(k) is True for k in restore_checks)):
+        raise ValueError("Public rolling study lacks complete independent arithmetic and clean restoration")
+    if ({"parent", "inputs", "periods", "rows"} & receipt.keys()
+            or any(set(d) != {"cutoff", "winner", "mean_active_pp", "switch"} for d in receipt["decisions"])):
+        raise ValueError("The public rolling receipt includes source rows outside its aggregate scope")
+
+
+def check_rolling_install(receipt, sample, sample_sha):
+    upgrade = receipt["upgrade"]
+    previous_ref = upgrade["prior_selection_ref"]
+    if (len(previous_ref) != 64 or len(upgrade["prior_selection_freeze_ref"]) != 64
+            or upgrade["upgraded_selection_ref"] != previous_ref
+            or upgrade["restored_selection_refs"] != dict.fromkeys(("previous_format", "rollback", "current"), previous_ref)):
+        raise ValueError("The previous wheel's candidate study did not reproduce through upgrade and restoration")
+    rolling = receipt["rolling_selection"]
+    local_report = rolling["offline_report_sha256"]
+    if (rolling["selection_ref"] != previous_ref or rolling["settings"] != ROLLING_UPGRADE_SETTINGS
+            or rolling["summary"] != EXPECTED_ROLLING_UPGRADE or len(local_report) != 64
+            or rolling["backup_report_sha256"] != local_report):
+        raise ValueError("Rolling replay from the upgraded candidate or its restored report differs")
+    local, transported = rolling["independent_replay"], rolling["transported"]
+    if (local["study_ref"] != rolling["study_ref"] or local["offline_report_sha256"] != local_report
+            or transported["study_ref"] != sample["study_ref"] or transported["sha256"] != sample_sha
+            or (local["handoff_paired"], local["paired_after_append"]) != (48, 49)
+            or (transported["handoff_paired"], transported["paired_after_append"]) != (60, 61)
+            or len(transported["offline_report_sha256"]) != 64
+            or any(proof["parent_values_checked"] <= 0 or proof["rolling_values_checked"] <= 0 for proof in (local, transported))
+            or any(proof.get(key) is not True for proof in (local, transported)
+                   for key in ("verified", "verify_left_archive_empty", "restored_and_reopened"))):
+        raise ValueError("Installed wheel did not independently verify and restore both rolling documents")
+    return upgrade["prior_selection_freeze_ref"], rolling["summary"], transported
 
 
 def check(directory):
@@ -22,6 +93,14 @@ def check(directory):
     if sample["provenance"]["source"] != "sample" or sample["results"]["training"]["selected"] != "趋势":
         raise ValueError("Expected the build-host synthetic candidate selection")
     selection_sha = hashlib.sha256(selection_example).hexdigest()
+    rolling_file = (directory / "finathink-rolling-selection-example.json").read_bytes()
+    rolling_sample = json.loads(rolling_file)
+    if (rolling_sample["parent"]["provenance"]["source"] != "sample"
+            or rolling_sample["provenance"]["selection_ref"] != rolling_sample["parent"]["study_ref"]
+            or rolling_sample["settings"] != ROLLING_SAMPLE_SETTINGS or rolling_metrics(rolling_sample) != EXPECTED_ROLLING_SAMPLE):
+        raise ValueError("Expected the synthetic rolling example produced by the build-host wheel")
+    rolling_sha = hashlib.sha256(rolling_file).hexdigest()
+    check_public_rolling(directory)
     selection_public = json.loads((directory / "finathink-strategy-selection-public.json").read_text(encoding="utf-8"))
     report_hash = hashlib.sha256((directory / "finathink-strategy-selection-report.html").read_bytes()).hexdigest()
     if (selection_public.get("offline_report_sha256") != report_hash or selection_public.get("status") != "passed" or not selection_public["clean_verification"]["matches"]
@@ -115,7 +194,8 @@ def check(directory):
         if (selection["winner"], selection["training_periods"], selection["family_p"], selection["holdout_periods"],
                 selection["handoff_periods"], selection["restored"]) != ("趋势", 96, .087, 25, 25, True):
             raise ValueError(f"{label} did not freeze, append, restore and hand off the selection trial")
-        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison, selection))
+        rolling_comparison = check_rolling_install(receipt, rolling_sample, rolling_sha)
+        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison, selection, rolling_comparison))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
@@ -123,7 +203,7 @@ def check(directory):
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
         viewports, case_viewports, pitch_viewports = set(), set(), set()
-        return_viewports, selection_views = {}, {}
+        return_viewports, selection_views, rolling_views = {}, {}, {}
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
@@ -137,6 +217,8 @@ def check(directory):
                             pitch_viewports.add(dimensions)
                         if name.startswith("strategy-selection/"):
                             selection_views[name.split("/")[-1]] = dimensions
+                        if name.startswith("rolling-selection/"):
+                            rolling_views[name.removeprefix("rolling-selection/")] = dimensions
                         if name.startswith("return-evidence/"):
                             return_viewports[name.split("/")[-1]] = dimensions
         if not reports or not {(1440, 900), (1920, 1080), (375, 812)} <= viewports:
@@ -147,6 +229,9 @@ def check(directory):
             raise ValueError("Missing teaching-to-Pitch browser evidence")
         if selection_views.get("chromium-results.png") != (1440, 900) or selection_views.get("webkit-results.png") != (390, 844):
             raise ValueError("Strategy selection is missing its installed desktop or phone evidence")
+        if (rolling_views.get("chromium-results.png") != (1440, 900) or rolling_views.get("webkit-results.png") != (390, 844)
+                or not any("test_rolling_selection_browser" in test.get("classname", "") for suite in reports for test in suite.iter("testcase"))):
+            raise ValueError("Rolling selection is missing its installed desktop or phone browser evidence")
         required_return_views = {"chromium-desktop-results.png": (1440, 900),
                                  "webkit-mobile-results.png": (390, 844), "webkit-mobile-offline.png": (390, 844)}
         if any(return_viewports.get(name) != size for name, size in required_return_views.items()):

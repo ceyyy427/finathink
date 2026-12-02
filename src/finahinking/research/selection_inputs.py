@@ -15,10 +15,17 @@ from .return_sources import french_months
 
 MAX_CANDIDATES = 20
 INDUSTRIES = ("NoDur", "Durbl", "Manuf", "Enrgy", "HiTec", "Telcm", "Shops", "Hlth", "Utils", "Other")
+_INDUSTRY_NAMES = {"NoDur": "非耐用消费品", "Durbl": "耐用消费品", "Manuf": "制造", "Enrgy": "能源",
+                   "HiTec": "高科技", "Telcm": "电信", "Shops": "商贸及部分服务", "Hlth": "医疗",
+                   "Utils": "公用事业", "Other": "其他行业"}
 BASE_COLUMNS = {"date", "benchmark", "available_at", "break_before"}
 ALIASES = {"日期": "date", "月份": "date", "基准": "benchmark", "基准收益": "benchmark",
            "可用时间": "available_at", "新连续段": "break_before"}
 BASIS = {"unknown": "费用口径未声明", "net": "候选收益已计费用", "gross": "候选收益未扣策略执行费用"}
+
+
+def candidate_label(name, source):
+    return f"{_INDUSTRY_NAMES[name]}（{name}）" if source == "french" and name in _INDUSTRY_NAMES else name
 
 
 def read_csv(document):

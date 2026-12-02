@@ -2966,7 +2966,7 @@ class _Handler(BaseHTTPRequestHandler):
             raw = payload
         elif isinstance(payload, str):
             raw = payload.encode("utf-8")
-        elif isinstance(payload, dict) and payload.get("schema") == "finathink.casebook.v1":
+        elif isinstance(payload, dict) and payload.get("schema") in ("finathink.casebook.v1", "finathink.selection-replay.v1"):
             from .research.lab_notebook import canonical
 
             raw = canonical(payload).encode("utf-8")
@@ -2977,6 +2977,7 @@ class _Handler(BaseHTTPRequestHandler):
                      r"/research/data-intake\?ref=[a-f0-9]{64}",
                      r"/research/practice\?ref=[a-f0-9]{64}#practice-result",
                      r"/research/strategy-selection\?ref=[a-f0-9]{64}#selection-results",
+                     r"/research/selection-replay\?ref=[a-f0-9]{64}#replay-results",
                      r"/research/return-evidence\?ref=[a-f0-9]{64}#return-results",
                      r"/research/pitch\?ref=[a-f0-9]{64}#pitch-results")
         if status == 303 and isinstance(payload, str) and any(re.fullmatch(pattern, payload) for pattern in redirects):
@@ -3035,10 +3036,20 @@ class _Handler(BaseHTTPRequestHandler):
         body_limit = 1_000_000
         request_path = urlsplit(self.path).path.rstrip("/")
         selection_post = re.fullmatch(r"/(?:api/)?research/strategy-selection(?:/(?:verify|restore|extend))?", request_path)
+        replay_post = re.fullmatch(r"/(?:api/)?research/selection-replay(?:/(?:verify|restore|extend))?", request_path)
+        if replay_post:
+            # A 650 kB CSV can expand by up to three times in a native form.
+            body_limit = 3 * 650_000 + 65536
         if selection_post:
             from .research.selection_study import MAX_BYTES
 
             body_limit = (3 if request_path.startswith("/research/") else 1) * MAX_BYTES + 65536
+        if replay_post and request_path.endswith(("/verify", "/restore")):
+            from .research.selection_replay_study import MAX_BYTES
+
+            # Native form encoding and JSON-escaped documents can expand UTF-8.
+            # The replay verifier bounds the decoded document independently.
+            body_limit = 3 * MAX_BYTES + 65536
         if request_path in {"/research/practice", "/api/research/practice"}:
             # Two French Library files, each up to 650 kB, plus native form encoding.
             body_limit = 3 * (2 * 650_000) + 65536
@@ -3087,7 +3098,7 @@ class _Handler(BaseHTTPRequestHandler):
             body = {key: (items[-1] if len(items) == 1 else items) for key, items in values.items()}
         else:
             try:
-                if selection_post or request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
+                if selection_post or replay_post or request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
                                     "/api/research/casebook/export", "/api/research/return-evidence",
                                     "/api/research/return-evidence/verify", "/api/research/return-evidence/restore",
                                     "/api/research/return-evidence/rerun"}:
@@ -3105,7 +3116,8 @@ class _Handler(BaseHTTPRequestHandler):
                 # Native forms include this header-mode-only control even
                 # when Bearer/no-auth was selected. Keep JSON API validation strict.
                 body.pop("auth_header", None)
-            snapshot_view = parse_qs(parsed.query, keep_blank_values=bool(selection_post)) if selection_post or parsed.path.rstrip("/") in {
+            candidate_request = bool(selection_post or replay_post)
+            snapshot_view = parse_qs(parsed.query, keep_blank_values=candidate_request) if candidate_request or parsed.path.rstrip("/") in {
                 "/api/research/snapshots/sample", "/api/research/snapshots/capture",
                 "/research/return-evidence", "/api/research/return-evidence",
                 "/research/return-evidence/verify", "/api/research/return-evidence/verify",

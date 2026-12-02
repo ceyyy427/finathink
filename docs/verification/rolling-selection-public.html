@@ -1,0 +1,109 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'"><title>滚动重选决策摘要</title><style>body{margin:0;background:#f7f6ef;font:16px/1.6 system-ui,sans-serif}.lab-page{box-sizing:border-box;width:min(100%,76rem);min-width:0;margin:0 auto;padding:clamp(1.1rem,3.7vw,4rem);color:#203b32}
+.lab-page *{box-sizing:border-box}.lab-page h1,.lab-page h2,.lab-page h3,.lab-page p,.lab-page dl{margin-top:0}
+.lab-page h1,.lab-page h2{font-family:"Research Serif",Georgia,"Songti SC","Noto Serif CJK SC",serif;letter-spacing:-.025em}
+.lab-intro{border-top:3px solid #244d3c;border-bottom:1px solid #b3c0b6;padding:clamp(1.3rem,3.7vw,3rem) 0 1rem;margin-bottom:1.4rem}
+.lab-intro h1,.lab-page>h1{font-size:clamp(2rem,4.5vw,3.8rem);line-height:1.12;margin:0 0 .65rem}
+.lab-intro p{color:#465c50;max-width:62ch;line-height:1.7}.lab-page h2{font-size:clamp(1.4rem,2.5vw,2.1rem);line-height:1.3}.lab-page h3{font-size:1.09rem;line-height:1.5}
+.lab-form,.lab-results,.lab-card{min-width:0;margin:1rem 0;padding:clamp(.85rem,2vw,1.5rem);border:1px solid #c2cbc0;border-radius:.24rem;background:#fbfaf6}
+.lab-page label{display:grid;gap:.35rem;min-width:0;font-weight:600;font-size:.92rem}.lab-page label[hidden]{display:none}
+.lab-page input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.lab-page select,.lab-page textarea{font:inherit;width:100%;min-width:0;max-width:100%;padding:.55rem .65rem;color:#203b32;background:#fffefa;border:1px solid #819488;border-radius:.18rem}
+.lab-page input[type=checkbox],.lab-page input[type=radio]{accent-color:#28503f}
+.lab-page textarea,.lab-page pre,.lab-page code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em}
+.lab-page pre,.lab-page code,.lab-page dd,.lab-page small{overflow-wrap:anywhere}.lab-page pre{white-space:pre-wrap;max-height:27rem;overflow:auto}
+.lab-page label+label,.lab-form .lab-actions{margin-top:.75rem}.lab-page fieldset{min-width:0;border:1px solid #b8c7be;margin:.8rem 0;padding:.7rem}.lab-page summary{cursor:pointer;font-weight:650}
+.lab-page a{color:#20553d;text-underline-offset:.2em}.lab-page a:hover{text-decoration-thickness:2px}
+.lab-page button,.lab-page .lab-button{border:1px solid #234f3e;border-radius:.22rem;background:#244d3c;color:#fff;font:inherit;font-weight:650;padding:.55rem .95rem;min-height:2.6rem;cursor:pointer}.lab-page button:disabled{background:#d7dcd6;color:#4e6054;border-color:#afb9b0;cursor:default}
+.lab-page :focus-visible{outline:3px solid #926214;outline-offset:3px}
+.lab-actions,.lab-filter,.lab-facts{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1.15rem}
+.lab-filter{align-items:end}.lab-filter label{flex:1 1 13rem;margin:0!important}.lab-actions>a{display:inline-flex;align-items:center;min-height:2.7rem}
+.lab-facts{align-items:start}.lab-facts>div,.lab-stat{min-width:0;flex:1 1 12rem}.lab-page dt,.lab-page small,.lab-note{color:#53675a}
+.lab-page dd{margin:0}.lab-note{font-size:.88rem}.lab-error{background:#f8eee7;color:#743c23;border-inline-start:3px solid #a45e35;padding:.75rem 1rem}
+.lab-domain{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);border-top:1px solid #a3b1a7;padding:1.1rem 0 .65rem}
+.lab-domain h2{padding-top:.25rem}.lab-capability{border-bottom:1px solid #d4dbd2;padding:.45rem 0 1.05rem;margin-bottom:.65rem}.lab-capability:last-child{border-bottom:0}
+.lab-capability h3,.lab-capability p{margin:0 0 .35rem}.lab-capability dl{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:.6rem 0}.lab-capability dt{font-size:.79rem}
+.lab-scroll,.lab-table-wrap{overflow:auto;max-width:100%}.lab-table,.lab-page table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+.lab-page th,.lab-page td{padding:.52rem .45rem;border-bottom:1px solid #d1d9cf;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.lab-page th{color:#2e503f}.lab-page caption{text-align:start;font-weight:650;margin:.4rem 0}
+.lab-page table input:not([type=checkbox]):not([type=radio]){min-width:4rem}.lab-page form{max-width:100%}
+@media(max-width:700px){.lab-domain{grid-template-columns:minmax(0,1fr)}.lab-domain h2{margin-bottom:.6rem}.lab-capability dl{grid-template-columns:1fr}.lab-filter{align-items:stretch}.lab-filter label{flex-basis:100%}.lab-page{padding:.85rem}.lab-page .lab-table{font-size:.87rem}.lab-page table{table-layout:auto}.lab-page td,.lab-page th{padding:.42rem .28rem}}
+
+.portfolio-facts{margin:1rem 0}
+.portfolio-facts dd{font:600 clamp(1.15rem,2.4vw,1.65rem)/1.35 "Research Serif",Georgia,serif;font-variant-numeric:tabular-nums}
+.portfolio-page .lab-card details{margin:.8rem 0}
+.portfolio-page .lab-card details>summary{padding:.25rem 0}
+.portfolio-dates{max-height:15rem;overflow:auto;line-height:1.7;font-variant-numeric:tabular-nums}
+.portfolio-corr-positive{background:#e1eae0}.portfolio-corr-negative{background:#f4e5d9}.portfolio-corr-flat{color:#627067}
+.portfolio-page input[readonly]{background:#f1f3ed!important}
+
+#case-preview{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .lab-page .casebook-fingerprints{table-layout:fixed}
+  .casebook-fingerprints :is(th,td):first-child{width:5.25em;white-space:nowrap}
+}
+
+.lab-form .lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+.lab-grid legend { padding-inline: .3rem; font-weight: 650; }
+.lab-form .lab-grid label { margin: 0; align-content: start; }
+
+.lab-page .practice-table { min-width: 42rem; }
+.lab-page .practice-number { white-space: nowrap; }
+
+.return-page{line-height:1.6;overflow-wrap:anywhere}
+.return-page h2{margin-bottom:.5rem}.return-page h3{margin:1rem 0 .35rem}
+.return-page p{margin-bottom:.8rem}.return-page details{margin:.8rem 0}
+.return-page summary{width:fit-content;max-width:100%}
+.ret-sources{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 1rem}
+.ret-sources a,.ret-sources strong{display:inline-flex;align-items:center;min-height:2.65rem;
+  padding:.3rem .75rem;border:1px solid #9cab9b;border-radius:.2rem;background:#fafbf6}
+.ret-sources strong{background:#214c3c;color:white;border-color:#214c3c}
+.ret-grid,.ret-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem 1.2rem}
+.return-page .ret-grid>label{margin:0;align-content:start}
+.return-page .ret-numbers{padding:.8rem 0;margin:.5rem 0;border-block:1px solid #c3cfc2}
+.ret-numbers dd{font-size:clamp(1.05rem,1.8vw,1.45rem);font-weight:650;font-variant-numeric:tabular-nums}
+.ret-jump{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
+.ret-jump a{padding-block:.4rem}.ret-period{font-variant-numeric:tabular-nums}
+.ret-section{scroll-margin-top:1rem}.ret-section .lab-scroll{max-height:28rem}
+.ret-section th,.ret-section td{min-width:4.5em}.ret-section thead th{background:#f4f5ed}
+.ret-plot{margin:1rem 0}.ret-plot figcaption{font-weight:650}
+.ret-band{display:grid;grid-template-columns:10.5rem minmax(4rem,1fr) 11rem;gap:.3rem 1rem;align-items:center;margin:.65rem 0}
+.ret-track{position:relative;height:1.3rem;border-block:1px solid #d6ddd2}
+.ret-zero{position:absolute;top:-.22rem;bottom:-.22rem;border-inline-start:1px dashed #5a6358}
+.ret-range{position:absolute;top:.51rem;height:.24rem;background:#376d55;min-width:1px}
+.ret-mid{position:absolute;top:.30rem;width:.66rem;height:.66rem;border-radius:50%;background:#294b38;transform:translateX(-50%)}
+.ret-table-num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ret-actions{padding-block:.3rem}.return-page button.ret-secondary{background:transparent;color:#244d3c}.return-page [hidden]{display:none!important}
+@media(max-width:650px){.ret-band{grid-template-columns:1fr 1fr}.ret-track{grid-column:1/-1;grid-row:2}
+.ret-band .ret-table-num{text-align:end}.ret-sources>a,.ret-sources>strong{font-size:.86rem;padding-inline:.55rem}
+.ret-section th,.ret-section td{min-width:5em}.ret-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.return-page .lab-scroll{max-height:none;overflow:visible}.return-page .ret-jump{display:none}
+.return-page details::details-content{content-visibility:visible}.return-page .lab-card{break-inside:auto}}
+
+.roll-page .roll-ledger{padding-inline-start:1.15rem;border-inline-start:3px solid #38725e}
+.roll-chart{margin:1rem 0 0;max-width:58rem}.roll-chart figcaption{font-weight:650;margin-block-end:.65rem}
+.roll-row{display:grid;grid-template-columns:minmax(7.8rem,auto) minmax(2rem,1fr) minmax(6rem,auto);
+  align-items:center;gap:.65rem;margin-block:.48rem;font-variant-numeric:tabular-nums}
+.roll-row strong{text-align:end}.roll-track{background:#dce4dc;height:.58rem;border-radius:.12rem;overflow:hidden}
+.roll-track i{display:block;height:100%;background:#396a59}.roll-fixed i{background:#996627}
+.roll-market i{background:#67778b}.roll-gross i{background:#849c91}
+.roll-page .roll-caption{margin-block:.75rem .2rem}.roll-page code{overflow-wrap:anywhere}
+@media(max-width:500px){.roll-row{grid-template-columns:minmax(6rem,auto) minmax(1rem,1fr) minmax(4.5rem,auto);gap:.35rem}}
+@media screen and (prefers-color-scheme:dark){
+ body.roll-report,.roll-page{color-scheme:dark;background:#17201b;color:#e9eee5}
+ .roll-page :is(.lab-card,.lab-form){background:#202c25;border-color:#576a5a}
+ .roll-page :is(.lab-intro p,.lab-note,dt){color:#bdc9bd}.roll-page :is(h1,h2,h3,summary,caption){color:#e9eee5}
+ .roll-page a{color:#b1dec0}.roll-page .ret-sources a{background:#27372e}
+ .roll-page .ret-sources strong,.roll-page button{background:#c7e5cf;color:#183427}
+ .roll-page .lab-form :is(input:not([type=hidden]),select,textarea){color:#e9eee5;background:#16231b;border-color:#7f9283}
+ .roll-page th,.roll-page .ret-section thead th{background:#26372c;color:#d8e6d9}
+ .roll-page td,.roll-page th{border-color:#516057}.roll-track{background:#36473c}
+ .roll-track i{background:#9ad6ae}.roll-fixed i{background:#dfa966}
+ .roll-market i{background:#a5b8d4}.roll-gross i{background:#7e9b88}
+ .roll-page :focus-visible{outline-color:#f2c475}
+}
+@media print{.roll-track,.roll-track i{print-color-adjust:exact}}
+</style></head><body class="roll-report"><main class="lab-page return-page roll-page"><h1>滚动重选决策摘要</h1><section id="replay-results" class="lab-card ret-section" tabindex="-1"><h2>美国十行业组合与市场基准</h2><p>French 美国十行业月表 · USD · 候选收益未扣策略执行费用</p><p><span class="ret-period">2005-01-31 至 2024-12-31</span> · 历史回顾</p><dl class="ret-numbers"><div><dt>固定持有</dt><dd>能源（Enrgy）</dd></div><div><dt>已作选择</dt><dd>20 / 20 期</dd></div><div><dt>已知换选</dt><dd>8 次</dd></div><div><dt>可比月份</dt><dd>240 / 240</dd></div></dl><figure class="roll-chart"><figcaption>从相同的 100 单位本金出发，期末剩多少？</figcaption><div class="roll-row"><span>重选 · 计换选成本</span><span class="roll-track roll-net" aria-hidden="true"><i style="width:99.202794%"></i></span><strong>850.00</strong></div><div class="roll-row"><span>固定持有</span><span class="roll-track roll-fixed" aria-hidden="true"><i style="width:45.486196%"></i></span><strong>389.74</strong></div><div class="roll-row"><span>原基准</span><span class="roll-track roll-market" aria-hidden="true"><i style="width:85.892884%"></i></span><strong>735.96</strong></div><div class="roll-row"><span>重选 · 计费前</span><span class="roll-track roll-gross" aria-hidden="true"><i style="width:100.000000%"></i></span><strong>856.83</strong></div></figure></section><section id="switch-cost" class="lab-card ret-section"><h2>多少换选成本会抹平优势？</h2><p class="roll-ledger">每次换选的假设成本达到 <strong>937.773 个基点</strong> 时，两条路径的期末本金相同。</p><p>本次按每次 10 个基点测算。实际换选时先从上期末本金扣费，再计入本月收益。首次配置和续持免计。候选内部交易费用沿用原表口径。</p></section><section id="replay-decisions" class="lab-card ret-section"><h2>每次用什么资料做决定？</h2><p>回看 60 个月，每 12 个月重选。固定方案沿用 2004-12-31 的原始选择。每次决定从次月起生效。</p><p>标为「历史回顾」的窗口使用这次取得的历史资料，原表缺少逐月首次披露时间。</p><div class="lab-scroll" tabindex="0" role="region" aria-label="每次重选的依据与持有区间"><table><caption>每次重选的依据与持有区间</caption><thead><tr><th scope="col">决策截止</th><th scope="col">回看起点</th><th scope="col">共同月 / 窗口月</th><th scope="col">当时资料</th><th scope="col">入选方案</th><th scope="col">训练月均超额（百分点）</th><th scope="col">动作</th><th scope="col">计划持有月份</th></tr></thead><tbody><tr><td>2004-12-31</td><td>2000-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>1.1023</td><td>首次配置</td><td>2005-01 至 2005-12</td></tr><tr><td>2005-12-31</td><td>2001-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>0.9723</td><td>继续持有</td><td>2006-01 至 2006-12</td></tr><tr><td>2006-12-31</td><td>2002-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>1.0328</td><td>继续持有</td><td>2007-01 至 2007-12</td></tr><tr><td>2007-12-31</td><td>2003-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>1.1657</td><td>继续持有</td><td>2008-01 至 2008-12</td></tr><tr><td>2008-12-31</td><td>2004-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>1.3528</td><td>继续持有</td><td>2009-01 至 2009-12</td></tr><tr><td>2009-12-31</td><td>2005-01-31</td><td>60 / 60</td><td>历史回顾</td><td>能源（Enrgy）</td><td>0.8427</td><td>继续持有</td><td>2010-01 至 2010-12</td></tr><tr><td>2010-12-31</td><td>2006-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>0.5713</td><td>换选</td><td>2011-01 至 2011-12</td></tr><tr><td>2011-12-31</td><td>2007-01-31</td><td>60 / 60</td><td>历史回顾</td><td>非耐用消费品（NoDur）</td><td>0.5575</td><td>换选</td><td>2012-01 至 2012-12</td></tr><tr><td>2012-12-31</td><td>2008-01-31</td><td>60 / 60</td><td>历史回顾</td><td>商贸及部分服务（Shops）</td><td>0.5382</td><td>换选</td><td>2013-01 至 2013-12</td></tr><tr><td>2013-12-31</td><td>2009-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>1.0848</td><td>换选</td><td>2014-01 至 2014-12</td></tr><tr><td>2014-12-31</td><td>2010-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>0.277</td><td>继续持有</td><td>2015-01 至 2015-12</td></tr><tr><td>2015-12-31</td><td>2011-01-31</td><td>60 / 60</td><td>历史回顾</td><td>医疗（Hlth）</td><td>0.5745</td><td>换选</td><td>2016-01 至 2016-12</td></tr><tr><td>2016-12-31</td><td>2012-01-31</td><td>60 / 60</td><td>历史回顾</td><td>其他行业（Other）</td><td>0.2692</td><td>换选</td><td>2017-01 至 2017-12</td></tr><tr><td>2017-12-31</td><td>2013-01-31</td><td>60 / 60</td><td>历史回顾</td><td>高科技（HiTec）</td><td>0.286</td><td>换选</td><td>2018-01 至 2018-12</td></tr><tr><td>2018-12-31</td><td>2014-01-31</td><td>60 / 60</td><td>历史回顾</td><td>高科技（HiTec）</td><td>0.4237</td><td>继续持有</td><td>2019-01 至 2019-12</td></tr><tr><td>2019-12-31</td><td>2015-01-31</td><td>60 / 60</td><td>历史回顾</td><td>高科技（HiTec）</td><td>0.5308</td><td>继续持有</td><td>2020-01 至 2020-12</td></tr><tr><td>2020-12-31</td><td>2016-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>1.1942</td><td>换选</td><td>2021-01 至 2021-12</td></tr><tr><td>2021-12-31</td><td>2017-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>1.5205</td><td>继续持有</td><td>2022-01 至 2022-12</td></tr><tr><td>2022-12-31</td><td>2018-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>0.8375</td><td>继续持有</td><td>2023-01 至 2023-12</td></tr><tr><td>2023-12-31</td><td>2019-01-31</td><td>60 / 60</td><td>历史回顾</td><td>耐用消费品（Durbl）</td><td>1.7347</td><td>继续持有</td><td>2024-01 至 2024-12</td></tr></tbody></table></div></section><details class="lab-card"><summary>查阅资料版本与复算依据</summary><p>原表版本为行业 202609、市场 202609。历史月表按当次取得的版本回顾。</p><p>每个训练窗至少需要 24 个共同月份，并覆盖指定窗口的 80%。同一期的候选和基准都齐备才参与排名。有披露时间时按决策日 UTC 日终筛选，当时缺少披露时点的行会排除。</p><p><a href="https://otexts.com/fpp3/tscv.html" rel="noreferrer">Hyndman 与 Athanasopoulos · 滚动起点评估</a> · <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/det_10_ind_port.html" rel="noreferrer">十行业组合构造与原表</a></p><ul><li>行业 CSV <code>921e2df7ae95355cf9030aebc8b2033c267f3153fb99a676ff912b3ea65d1ed3</code></li><li>市场 CSV <code>a3894d74d553cab812eabbe706bdbf443c97eb20b24b05e3e5f3ce47e46b90bb</code></li></ul><p>原候选档案 <code>d3c2cda01c3c91ff0559ac54abc8b4d870408211633026bbc04a18e88a43baa8</code></p><p>滚动研究 <code>f14dbf432ce2eeadfe62113bba48f31ff51211c0fa18949a04bb3dc16fdceb49</code></p></details></main></body></html>

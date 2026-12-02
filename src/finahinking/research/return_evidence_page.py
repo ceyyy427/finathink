@@ -9,7 +9,8 @@ from .return_panel import FREQUENCIES, MODELS
 BASE = "/research/return-evidence"
 API = "/api" + BASE
 TITLE = "收益证据实验室"
-_SOURCES = {"sample": "合成样例", "table": "自己的收益表", "practice": "已存实作", "benchmark": "基准实验", "selection": "候选留出期"}
+_SOURCES = {"sample": "合成样例", "table": "自己的收益表", "practice": "已存实作", "benchmark": "基准实验",
+            "selection": "候选留出期", "rolling": "滚动重选"}
 _STATUS = {"ok": "已计算", "insufficient": "样本支持不足", "unavailable": "缺少可用数据"}
 _METHODS = {
     "capm": ("Sharpe（1964）", "https://doi.org/10.1111/j.1540-6261.1964.tb02865.x"),
@@ -43,7 +44,7 @@ def _study_form(csrf, values):
     switches = "".join(
         f'<strong aria-current="page">{_e(label)}</strong>' if key == current else
         f'<a href="{BASE}?source={key}#return-inputs">{_e(label)}</a>'
-        for key, label in _SOURCES.items()
+        for key, label in _SOURCES.items() if key != "rolling" or current == "rolling"
     )
     table = (
         '<p>每行填一个观测期。收益以百分数填写，1.5 表示 1.5%。加入 benchmark 可核对收益差，'
@@ -59,6 +60,13 @@ def _study_form(csrf, values):
     can_run = True
     if current == "table":
         panel = _field(values, "source_name", "收益表名称（可选）", 'maxlength="100"') + table
+    elif current == "rolling":
+        ref = values.get("replay_ref")
+        can_run = bool(ref)
+        panel = (f'<input type="hidden" name="replay_ref" value="{_e(ref)}">'
+                 f'<p>沿用「{_e(values.get("source_title") or "滚动重选")}」的逐月留出收益。组合为计费后的重选路径，'
+                 '基准为固定持有方案。</p>' if ref else '<p>从滚动重选结果中带入计费后路径与固定方案。</p>')
+        panel += '<a href="/research/selection-replay">打开滚动重选</a>'
     elif current == "selection":
         ref = values.get("selection_ref")
         can_run = bool(ref)

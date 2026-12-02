@@ -84,3 +84,25 @@ def _select(values, key, label, choices, default):
     options = "".join(f'<option value="{_e(k)}"{" selected" if k == selected else ""}>{_e(v)}</option>'
                       for k, v in choices.items())
     return f'<label>{_e(label)}<select name="{key}">{options}</select></label>'
+
+
+def _hidden(name, value):
+    return f'<input type="hidden" name="{_e(name)}" value="{_e(value)}">'
+
+
+def _upload(key, label, values, *, archive=False, zipped=False, archive_limit=4_000_000):
+    gap = " " if label[-1].isascii() else ""
+    typ = ".json" if archive else ".zip,.csv" if zipped else ".csv"
+    limit = archive_limit if archive else 650_000
+    sign = ' data-encoding="base64"' if zipped else ""
+    target = ' data-ret-target' if not zipped else ""
+    kept = ""
+    if zipped:
+        kept = (f'<input type="hidden" name="{key}_file" data-ret-target value="{_e(values.get(key + "_file"))}">')
+    field = key + "_csv" if zipped else key
+    status = "已保留选中的原表。" if zipped and values.get(key + "_file") else ""
+    return (f'<div data-ret-upload><label data-ret-picker hidden>选择{label}{gap}文件'
+            f'<input type="file" accept="{typ}"{sign} data-limit="{limit}"></label>{kept}'
+            f'<label>{label}{gap}正文<textarea name="{field}" data-ret-text{target} rows="4" spellcheck="false">'
+            f'{_e(values.get(field))}</textarea></label><p role="status" class="lab-note">{status}</p>'
+            '<button type="button" hidden data-ret-undo>撤回文件</button></div>')

@@ -81,7 +81,7 @@ def return_value(key, value, *, french=False):
     return clean
 
 
-def normalize(rows, frequency, *, start="", end="", as_of=""):
+def normalize(rows, frequency, *, start="", end="", as_of="", keep_empty_months=False):
     if not isinstance(rows, list) or not 0 < len(rows) <= MAX_INPUT_ROWS:
         raise PracticeInputError("收益表应含 1 至 5,000 行。较长资料请先选择研究区间。")
     if frequency == "auto":
@@ -124,9 +124,10 @@ def normalize(rows, frequency, *, start="", end="", as_of=""):
             late += 1
             split = True
             continue
-        if cutoff and known is None:
+        empty_month = keep_empty_months and fields["portfolio"] is None and fields["benchmark"] is None
+        if cutoff and known is None and not empty_month:
             raise PracticeInputError("按历史可用时点筛选需要区间内收益都有 available_at。回顾月表可只指定研究起止月份。")
-        if cutoff and known > cutoff:
+        if cutoff and known is not None and known > cutoff:
             late += 1
             split = True
             continue

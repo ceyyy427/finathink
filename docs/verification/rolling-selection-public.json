@@ -1,0 +1,248 @@
+{
+  "schema": "finathink.rolling-selection-public-check.v1",
+  "status": "passed",
+  "sources": {
+    "industry": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_CSV.zip",
+      "vintage": "202609",
+      "zip_bytes": 118931,
+      "zip_sha256": "cee051709825e60cc38f2aff01c2dec52265aa7ea4a1fefa023a2c8114a5166e",
+      "csv_member": "10_Industry_Portfolios.csv",
+      "csv_bytes": 495898,
+      "csv_sha256": "921e2df7ae95355cf9030aebc8b2033c267f3153fb99a676ff912b3ea65d1ed3",
+      "monthly_rows": 1203,
+      "first_month": "192607",
+      "last_month": "202609"
+    },
+    "market": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+      "vintage": "202609",
+      "zip_bytes": 13078,
+      "zip_sha256": "b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618",
+      "csv_member": "F-F_Research_Data_Factors.csv",
+      "csv_bytes": 52533,
+      "csv_sha256": "a3894d74d553cab812eabbe706bdbf443c97eb20b24b05e3e5f3ce47e46b90bb",
+      "monthly_rows": 1203,
+      "first_month": "192607",
+      "last_month": "202609"
+    }
+  },
+  "window": {
+    "start": "2000-01",
+    "first_cutoff": "2004-12",
+    "end": "2024-12",
+    "first_hold": "2005-01",
+    "last_hold": "2024-12",
+    "source_months": 300
+  },
+  "settings": {
+    "lookback": 60,
+    "holding": 12,
+    "switch_bps": 10
+  },
+  "study_ref": "f14dbf432ce2eeadfe62113bba48f31ff51211c0fa18949a04bb3dc16fdceb49",
+  "selection_ref": "d3c2cda01c3c91ff0559ac54abc8b4d870408211633026bbc04a18e88a43baa8",
+  "freeze_ref": "2a77b945a695984d195ed68e7b9bef2b6ffe8df1052de3b69dc0626b8e01ac91",
+  "summary": {
+    "status": "complete",
+    "fixed": "Enrgy",
+    "clock": "retrospective",
+    "folds": 20,
+    "first": "2005-01-31",
+    "last": "2024-12-31",
+    "overflow_tracks": [],
+    "qualified_folds": 20,
+    "switches": 8,
+    "expected": 240,
+    "paired": 240,
+    "coverage": 1.0,
+    "break_even_bps": 937.772669508796,
+    "break_even_reason": "solved",
+    "gross_return_pct": 756.8320607775743,
+    "net_return_pct": 750.0013476663904,
+    "fixed_return_pct": 289.74031179953096,
+    "benchmark_return_pct": 635.9577640823447
+  },
+  "decisions": [
+    {
+      "cutoff": "2004-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 1.102333333333,
+      "switch": "initial"
+    },
+    {
+      "cutoff": "2005-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 0.972333333333,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2006-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 1.032833333333,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2007-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 1.165666666667,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2008-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 1.352833333333,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2009-12-31",
+      "winner": "Enrgy",
+      "mean_active_pp": 0.842666666667,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2010-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 0.571333333333,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2011-12-31",
+      "winner": "NoDur",
+      "mean_active_pp": 0.5575,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2012-12-31",
+      "winner": "Shops",
+      "mean_active_pp": 0.538166666667,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2013-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 1.084833333333,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2014-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 0.277,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2015-12-31",
+      "winner": "Hlth",
+      "mean_active_pp": 0.5745,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2016-12-31",
+      "winner": "Other",
+      "mean_active_pp": 0.269166666667,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2017-12-31",
+      "winner": "HiTec",
+      "mean_active_pp": 0.286,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2018-12-31",
+      "winner": "HiTec",
+      "mean_active_pp": 0.423666666667,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2019-12-31",
+      "winner": "HiTec",
+      "mean_active_pp": 0.530833333333,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2020-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 1.194166666667,
+      "switch": "changed"
+    },
+    {
+      "cutoff": "2021-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 1.5205,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2022-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 0.8375,
+      "switch": "unchanged"
+    },
+    {
+      "cutoff": "2023-12-31",
+      "winner": "Durbl",
+      "mean_active_pp": 1.734666666667,
+      "switch": "unchanged"
+    }
+  ],
+  "independent_comparison": {
+    "method": "Original CSV decimals, explicit calendar-year windows, 48-digit Decimal compounding, bisection for equal terminal wealth",
+    "source_return_cells_checked": 3300,
+    "folds_checked": 20,
+    "periods_checked": 240,
+    "absolute_tolerance": 1e-09,
+    "max_abs_error": 1.7330688091741e-13,
+    "max_abs_error_by_field": {
+      "source_panel.NoDur": 0.0,
+      "source_panel.Durbl": 0.0,
+      "source_panel.Manuf": 0.0,
+      "source_panel.Enrgy": 0.0,
+      "source_panel.HiTec": 0.0,
+      "source_panel.Telcm": 0.0,
+      "source_panel.Shops": 0.0,
+      "source_panel.Hlth": 0.0,
+      "source_panel.Utils": 0.0,
+      "source_panel.Other": 0.0,
+      "source_panel.market": 0.0,
+      "summary.coverage": 0.0,
+      "summary.break_even_bps": 1.0671813522209861e-13,
+      "summary.gross_return_pct": 1.7330688091741e-13,
+      "summary.net_return_pct": 1.373997019672693e-14,
+      "summary.fixed_return_pct": 7.431047027326711e-14,
+      "summary.benchmark_return_pct": 1.3161129370809505e-13,
+      "folds.coverage": 0.0,
+      "folds.mean_active_pp": 0.0,
+      "periods.cost_bps": 0.0,
+      "periods.gross_pct": 0.0,
+      "periods.net_pct": 5e-16,
+      "periods.fixed_pct": 0.0,
+      "periods.benchmark_pct": 0.0,
+      "return_evidence.portfolio": 5e-16,
+      "return_evidence.benchmark": 0.0,
+      "return_evidence.mean_active_pp": 0.0,
+      "return_evidence.hac_se_pp": 3.02503647792e-17,
+      "return_evidence.hac_ci_low_pp": 6.781951864e-18,
+      "return_evidence.hac_ci_high_pp": 1.06781951864e-16
+    }
+  },
+  "clean_replay": {
+    "verified": true,
+    "verify_left_archive_empty": true,
+    "restored": true,
+    "reopened": true,
+    "checked": 3065,
+    "difference_count": 0,
+    "parent_checked": 68,
+    "replay_checked": 2997,
+    "restored_pair_count": 240,
+    "net_minus_fixed_monthly_mean_pp": 0.34624125,
+    "net_minus_fixed_hac_lags": 4,
+    "net_minus_fixed_monthly_hac95_pp": [
+      -0.6667278005080721,
+      1.3592103005080722
+    ],
+    "full_report_byte_identical_after_restore": true,
+    "summary_report_byte_identical_after_restore": true
+  },
+  "offline_report_sha256": "fd906e1935ab534c9c85060301cb4b173cd42630fd3861316efb0687401149b1"
+}
