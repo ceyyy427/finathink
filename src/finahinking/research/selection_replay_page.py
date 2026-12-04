@@ -198,6 +198,8 @@ def page(app, values, *, item=None, parent=None, recent=(), error="", receipt=No
                   f'<a href="{API}/report?ref={ref}&amp;view=summary" download="重选摘要-{ref[:8]}.html">分享决策摘要 HTML</a> '
                   f'<a href="{API}?ref={ref}" download="重选-{ref[:8]}.json">下载复算档案 JSON</a></nav>'
                   '<p>摘要保留决策和结果。完整报告含逐月账本，JSON 还含最初提交的候选收益。</p>')
+        if item["results"]["periods"]:
+            inner += f'<p><a href="/research/drawdown-recovery?replay_ref={ref}">查看重选和固定持有的回撤与恢复</a></p>'
         if item["results"]["summary"]["paired"]:
             inner += f'<p><a href="/research/return-evidence?replay_ref={ref}">检验计费后重选相对固定持有的收益与风险</a></p>'
         inner += ('<details class="lab-card"><summary>用同一份资料调整规则</summary>'

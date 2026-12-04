@@ -14,7 +14,7 @@ jobs:
   install:
     name: Installed journey on ${{ matrix.label }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -31,10 +31,38 @@ jobs:
         with:
           name: ${{ inputs.artifact }}
           path: dist
+      - name: Install standalone Python manager
+        if: matrix.label == 'macos'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv-bootstrap"
+          "$RUNNER_TEMP/uv-bootstrap/bin/python" -m pip install --only-binary=:all: uv==0.13.10
+      - name: Replay the six Linux research packages in a separate recorded Python environment
+        if: matrix.label == 'macos'
+        shell: python3 {0}
+        run: |
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          bundle = Path('dist/finathink-phase33-examples.zip')
+          wheel, = Path('dist').glob('finathink-*.whl')
+          with ZipFile(bundle) as archive:
+              deps = json.loads(archive.read('receipts/research.json'))['runtime_identity']['dependencies']
+          temp = Path(os.environ['RUNNER_TEMP'])
+          uv = temp / 'uv-bootstrap/bin/uv'
+          env = temp / 'finathink-venv'
+          python = env / 'bin/python'
+          subprocess.run([uv, 'venv', '--managed-python', '--python', deps['python'], env], check=True)
+          subprocess.run([uv, 'pip', 'install', '--link-mode', 'copy', '--python', python, wheel,
+                          'numpy==' + deps['numpy'], 'pandas==' + deps['pandas']], check=True)
+          subprocess.run([python, '-I', 'scripts/check_installed_journey.py',
+                          '--state-root', temp / 'finathink-replay', '--verify-examples', bundle], check=True)
       - name: Fetch the previous published wheel
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.4.4 --repo ceyyy427/finathink --pattern 'finathink-0.4.4-py3-none-any.whl' --dir previous
+        run: gh release download v0.4.5 --repo ceyyy427/finathink --pattern 'finathink-0.4.5-py3-none-any.whl' --dir previous
       - name: First reports, historical workspace upgrade, restore and catalog search
         run: python -I scripts/check_install_upgrade.py --wheel dist/*.whl --previous-wheel previous/*.whl --return-example dist/finathink-return-evidence-example.json --selection-example dist/finathink-strategy-selection-example.json --rolling-example dist/finathink-rolling-selection-example.json --output evidence/install-${{ matrix.label }}.json
       - name: Install wheel, Chromium and WebKit for the browser trial
@@ -49,7 +77,7 @@ jobs:
           FINATHINK_REQUIRE_BROWSER: '1'
           FINATHINK_BROWSER_ARTIFACT_DIR: ${{ runner.temp }}/first-report-browser
         run: |
-          python -m pytest -q -o pythonpath='' tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase42_browser.py tests/p7_5/test_phase45_browser.py tests/p7_5/test_research_experience_browser.py tests/p7_5/test_practice_browser.py tests/p7_5/test_pitch_browser.py tests/p7_5/test_workspace_states_browser.py tests/p7_5/test_casebook_file_browser.py tests/research/test_portfolio_labs.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py tests/browser/test_return_evidence_browser.py tests/browser/test_strategy_selection_browser.py tests/browser/test_rolling_selection_browser.py --junitxml="$FINATHINK_BROWSER_ARTIFACT_DIR/browser-results.xml"
+          python -m pytest -q -o pythonpath='' tests/p7_5/test_phase35_browser.py tests/p7_5/test_phase40_browser.py tests/p7_5/test_phase42_browser.py tests/p7_5/test_phase45_browser.py tests/p7_5/test_research_experience_browser.py tests/p7_5/test_practice_browser.py tests/p7_5/test_pitch_browser.py tests/p7_5/test_workspace_states_browser.py tests/p7_5/test_casebook_file_browser.py tests/research/test_portfolio_labs.py tests/p7_5/test_phase39_model_access_browser.py tests/research/test_stress_lab.py tests/research/test_screening_lab_routes.py tests/p7_5/test_first_report_trial_browser.py tests/browser/test_return_evidence_browser.py tests/browser/test_strategy_selection_browser.py tests/browser/test_rolling_selection_browser.py tests/browser/test_drawdown_browser.py --junitxml="$FINATHINK_BROWSER_ARTIFACT_DIR/browser-results.xml"
           sha256sum dist/*.whl | awk '{print $1}' > "$FINATHINK_BROWSER_ARTIFACT_DIR/wheel.sha256"
           test -n "$(find "$FINATHINK_BROWSER_ARTIFACT_DIR" -name '*.png' -print -quit)"
           (cd "$FINATHINK_BROWSER_ARTIFACT_DIR" && zip -qr "$GITHUB_WORKSPACE/evidence/first-report-browser.zip" . -i '*.png' '*/motion-frames.json' 'browser-results.xml' 'wheel.sha256')

@@ -21,13 +21,28 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS_VERSION = "0.4.4"
-PREVIOUS_SHA256 = "2b6df2a49b5a936bbefcb63e5246eba52557bb147b2bb16822ff12c35bbc04b9"
+PREVIOUS_VERSION = "0.4.5"
+PREVIOUS_SHA256 = "ddcf4c86543cde837c8a97b55ac14ac459a7f374f10ee7e1a7e83b087b7a78d0"
 QUESTION = "截至所选日期，价格趋势与历史回撤如何？"
 FIXTURE = ROOT / "tests/fixtures/first_report/synthetic_prices.json"
 SELECTION_API = "/api/research/strategy-selection"
 ROLLING_API = "/api/research/selection-replay"
 RETURN_API = "/api/research/return-evidence"
+DRAWDOWN_API = "/api/research/drawdown-recovery"
+# Depth, peak, trough and recovery calculated independently by Decimal compounding of
+# the published v0.4.5 synthetic portfolios, benchmarks and monthly wealth ratios.
+EXPECTED_DRAWDOWNS = {
+    "return": {
+        "portfolio": [34.43774609, "2008-01-31", "2008-11-30", "2011-05-31"],
+        "benchmark": [30.47944043, "2002-06-30", "2005-12-31", "2007-02-28"],
+        "relative": [43.58471897, "2000-08-31", "2019-07-31", None],
+    },
+    "rolling": {
+        "portfolio": [29.29289410, "2018-08-31", "2019-09-30", None],
+        "benchmark": [34.82900352, "2018-08-31", "2019-09-30", None],
+        "relative": [0.34092515, "2019-04-30", "2019-06-30", "2019-09-30"],
+    },
+}
 EXPECTED_RETURN_SAMPLE = {
     "paired_observations": 300, "active_mean_pp": -0.10288206,
     "model": "ff5", "train_n": 240, "holdout_n": 60,
@@ -456,6 +471,34 @@ def verify_return_evidence(client, study):
     return True
 
 
+def check_drawdown(client, kind, source_ref):
+    key = "return_ref" if kind == "return" else "replay_ref"
+    query = f"?{key}={source_ref}"
+    document = client.json(DRAWDOWN_API + query)
+    require(document["source"]["ref"] == source_ref and document["source"]["kind"] == kind,
+            "Drawdown report used the wrong parent archive")
+    periods = 300 if kind == "return" else 60
+    tracks = document["tracks"]
+    worst = {}
+    for label in EXPECTED_DRAWDOWNS[kind]:
+        path = tracks[label]
+        require(len(path["points"]) == periods and path["summary"]["valid"] == periods,
+                "Drawdown calculation lost an observation")
+        e = path["worst"]
+        worst[label] = [round(e["depth_pct"], 8), e["peak"], e["trough"], e["recovered"]]
+    require(worst == EXPECTED_DRAWDOWNS[kind], "Installed drawdowns differ from the independent reference")
+    verified = client.json(DRAWDOWN_API + "/verify", {"document": document})
+    require(verified["matches"] is True and verified["difference_count"] == 0 and verified["checked"] >= periods * 3,
+            "Drawdown results did not reproduce from the archived observations")
+    report = client.request(DRAWDOWN_API + "/report" + query)
+    assets = ReportAssets()
+    assets.feed(report.decode())
+    require(not assets.external and document["study_ref"].encode() in report,
+            "Offline drawdown report lost the study fingerprint or requires external assets")
+    return {"source_ref": source_ref, "study_ref": document["study_ref"], "periods": periods, "worst": worst,
+            "verified_fields": verified["checked"], "offline_sha256": digest(report)}
+
+
 def check(wheel, previous, work, return_example=None, selection_example=None, rolling_example=None):
     require(digest(previous.read_bytes()) == PREVIOUS_SHA256, f"Prior wheel differs from the published v{PREVIOUS_VERSION} asset")
     work = work.resolve()
@@ -494,6 +537,8 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
         require(historical_training["periods"] == 72 and historical_selection["results"]["holdout"]["periods"] == 48,
                 "Previous wheel did not freeze the historical candidate selection at the supplied date")
         old_selection_ref = verify_archived_selection(app, historical_selection)
+        historical_rolling = app.json(ROLLING_API, {"source": "sample"})
+        require(rolling_metrics(historical_rolling) == EXPECTED_ROLLING_SAMPLE, "Previous wheel rolling baseline changed")
         prior_labs = exercise_labs(app)
         prior_hashes = verify_lab_restore(app, prior_labs)
     legacy = work / "previous-format.zip"
@@ -511,6 +556,10 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
         prior_study = app.json(RETURN_API + "?ref=" + historical_returns["study_ref"])
         require(prior_study == historical_returns and verify_return_evidence(app, prior_study),
                 "The previous public wheel's return evidence changed during upgrade")
+        drawdown = {"previous_wheel": {
+            "return": check_drawdown(app, "return", historical_returns["study_ref"]),
+            "rolling": check_drawdown(app, "rolling", historical_rolling["study_ref"]),
+        }, "restores": {}, "transported": {}}
         upgraded_selection_ref = verify_archived_selection(app, historical_selection)
         rolling = app.json(ROLLING_API, {"selection_ref": old_selection_ref, **ROLLING_UPGRADE_SETTINGS})
         require(rolling["parent"] == historical_selection and rolling["provenance"]["selection_ref"] == old_selection_ref
@@ -549,6 +598,9 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
             transported = json.loads(exported_bytes)
             require(transported["provenance"]["input_ref"] == return_receipt["input_ref"],
                     "Build-host example differs from the installed sample inputs")
+            require(app.json(RETURN_API + "/restore", {"document": transported}) == transported,
+                    "Original Linux return panel did not restore")
+            drawdown["transported"]["return"] = check_drawdown(app, "return", transported["study_ref"])
             return_receipt.update(transported_ref=transported["study_ref"], transported_sha256=digest(exported_bytes),
                                   transported_replay=verify_return_evidence(app, transported))
     if rolling_example is not None:
@@ -558,6 +610,7 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
                 and rolling_metrics(transported) == EXPECTED_ROLLING_SAMPLE, "Build-host rolling example differs from the fixed sample")
         with local_app(python, work / "independent-rolling-example" / "app.sqlite3") as app:
             rolling_receipt["transported"] = {**restore_rolling(app, transported), "sha256": digest(payload)}
+            drawdown["transported"]["rolling"] = check_drawdown(app, "rolling", transported["study_ref"])
     current = work / "after-upgrade.zip"
     run([state, "backup", "--db", upgraded / "app.sqlite3", "--output", current], work)
 
@@ -570,6 +623,10 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
         target = work / ("restore " + name)
         run([state, "restore", "--archive", archive, "--to", target], work)
         with local_app(python, target / "app.sqlite3") as app:
+            restored_paths = {kind: check_drawdown(app, kind, original_path["source_ref"])
+                              for kind, original_path in drawdown["previous_wheel"].items()}
+            require(restored_paths == drawdown["previous_wheel"], "Restored drawdown report or its observed path changed")
+            drawdown["restores"][name] = {kind: path["offline_sha256"] for kind, path in restored_paths.items()}
             restores[name] = check_history(app, old, connection)
             historical_selection_restores[name] = verify_archived_selection(app, historical_selection)
             require(verify_lab_restore(app, prior_labs) == prior_hashes, "Prior-wheel experiments changed on restore")
@@ -611,7 +668,7 @@ def check(wheel, previous, work, return_example=None, selection_example=None, ro
                         "saved_connection_verified": True, "after_upgrade": after_upgrade, "after_restore": after_restore},
             "research_labs": labs, "prior_lab_results": prior_hashes, "research_case": case,
             "research_methods": methods, "return_evidence": return_receipt, "strategy_selection": selection_receipt,
-            "rolling_selection": rolling_receipt, "search_benchmark": benchmark}
+            "rolling_selection": rolling_receipt, "drawdown_recovery": drawdown, "search_benchmark": benchmark}
 
 
 def main():
