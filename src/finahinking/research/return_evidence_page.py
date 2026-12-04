@@ -344,6 +344,7 @@ def page(app, values, *, item=None, error="", recent=(), verification=None):
                   f'<a href="{API}?{query}" download="finathink-returns-{_e(ref[:8])}.json">下载完整证据 JSON</a>'
                   f'<a href="{API}/report?{query}" download="finathink-returns-{_e(ref[:8])}.html">下载离线报告 HTML</a>'
                   f'<a href="{BASE}?{query}#return-results">本次研究的固定链接</a></nav>')
+        inner += f'<p><a href="/research/drawdown-recovery?return_ref={_e(ref)}">查看这份收益的回撤与恢复</a></p>'
         inner += _rerun(app.csrf_token, item)
     form = _study_form(app.csrf_token, values)
     if item:

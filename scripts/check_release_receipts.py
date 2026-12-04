@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from check_install_upgrade import (
+    EXPECTED_DRAWDOWNS,
     EXPECTED_RETURN_SAMPLE,
     EXPECTED_ROLLING_SAMPLE,
     EXPECTED_ROLLING_UPGRADE,
@@ -82,6 +83,58 @@ def check_rolling_install(receipt, sample, sample_sha):
     return upgrade["prior_selection_freeze_ref"], rolling["summary"], transported
 
 
+def check_public_drawdown(directory):
+    receipt = json.loads((directory / "finathink-drawdown-public.json").read_bytes())
+    report = (directory / "finathink-drawdown-report.html").read_bytes()
+    upstream = json.loads((directory / "finathink-rolling-selection-public.json").read_bytes())
+    if (receipt.get("schema") != "finathink.drawdown-public-check.v1" or receipt.get("status") != "passed"
+            or receipt["source_ref"] != upstream["study_ref"] or receipt["sources"] != upstream["sources"]
+            or len(receipt["study_ref"]) != 64
+            or receipt["offline_report_sha256"] != hashlib.sha256(report).hexdigest()
+            or receipt["study_ref"].encode() not in report):
+        raise ValueError("Public drawdown report differs from the checked study or source")
+    if b"<script" in report.lower() or b"<svg" in report.lower() or "逐期回撤读数".encode() in report:
+        raise ValueError("Published drawdown summary includes executable content or point-by-point paths")
+    reference = {
+        "portfolio": [57.73504998, "2021-11-30", "2022-12-31", "2024-12-31"],
+        "benchmark": [64.74297878, "2014-06-30", "2020-03-31", "2022-03-31"],
+        "relative": [79.73839096, "2020-10-31", "2022-12-31", None],
+    }
+    for kind, expected in reference.items():
+        track = receipt["tracks"][kind]
+        worst = track["worst"]
+        if (set(track) != {"worst", "summary"} or track["summary"]["valid"] != 240
+                or [round(worst["depth_pct"], 8), worst["peak"], worst["trough"], worst["recovered"]] != expected):
+            raise ValueError("Public drawdown summary differs from the independently compounded ten-industry history")
+    clean = receipt["clean_replay"]
+    if (receipt["observations"] != 240 or receipt["checked_points"] != 720
+            or not 0 <= receipt["max_abs_error_pp"] <= 1e-8
+            or set(receipt["tracks"]) != {"portfolio", "benchmark", "relative"}
+            or clean["verified"] is not True or clean["checked"] < 720 or clean["difference_count"] != 0
+            or clean["report_identical"] is not True):
+        raise ValueError("Public drawdown paths lack independent observation and restore checks")
+
+
+def check_drawdown_install(receipt, return_ref, rolling_ref):
+    evidence = receipt["drawdown_recovery"]
+    shared = {}
+    for group in ("previous_wheel", "transported"):
+        for kind, n in (("return", 300), ("rolling", 60)):
+            path = evidence[group][kind]
+            if (path["worst"] != EXPECTED_DRAWDOWNS[kind] or path["periods"] != n
+                    or path["verified_fields"] < n * 3
+                    or any(len(path[k]) != 64 for k in ("study_ref", "source_ref", "offline_sha256"))):
+                raise ValueError("Drawdown periods, depth or recovery dates differ from the reference")
+            if group == "transported":
+                if path["source_ref"] != (return_ref if kind == "return" else rolling_ref):
+                    raise ValueError("Cross-host drawdown verification used a different build-host export")
+                shared[kind] = path
+    originals = {kind: path["offline_sha256"] for kind, path in evidence["previous_wheel"].items()}
+    if evidence["restores"] != dict.fromkeys(("previous_format", "rollback", "current"), originals):
+        raise ValueError("An upgraded or restored drawdown report changed")
+    return shared
+
+
 def check(directory):
     wheel, = directory.glob("finathink-*.whl")
     sha = hashlib.sha256(wheel.read_bytes()).hexdigest()
@@ -101,6 +154,7 @@ def check(directory):
         raise ValueError("Expected the synthetic rolling example produced by the build-host wheel")
     rolling_sha = hashlib.sha256(rolling_file).hexdigest()
     check_public_rolling(directory)
+    check_public_drawdown(directory)
     selection_public = json.loads((directory / "finathink-strategy-selection-public.json").read_text(encoding="utf-8"))
     report_hash = hashlib.sha256((directory / "finathink-strategy-selection-report.html").read_bytes()).hexdigest()
     if (selection_public.get("offline_report_sha256") != report_hash or selection_public.get("status") != "passed" or not selection_public["clean_verification"]["matches"]
@@ -195,7 +249,8 @@ def check(directory):
                 selection["handoff_periods"], selection["restored"]) != ("趋势", 96, .087, 25, 25, True):
             raise ValueError(f"{label} did not freeze, append, restore and hand off the selection trial")
         rolling_comparison = check_rolling_install(receipt, rolling_sample, rolling_sha)
-        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison, selection, rolling_comparison))
+        paths = check_drawdown_install(receipt, return_study["study_ref"], rolling_sample["study_ref"])
+        platforms.append((labs, case, receipt["prior_lab_results"], methods, return_comparison, selection, rolling_comparison, paths))
     if platforms[0] != platforms[1]:
         raise ValueError("Frozen lab inputs, per-asset results or offline HTML differ between platforms")
     with ZipFile(directory / "first-report-browser.zip") as archive:
@@ -203,7 +258,7 @@ def check(directory):
         if archive.read("wheel.sha256").decode().strip() != sha:
             raise ValueError("Browser tests used a different wheel")
         viewports, case_viewports, pitch_viewports = set(), set(), set()
-        return_viewports, selection_views, rolling_views = {}, {}, {}
+        return_viewports, selection_views, rolling_views, drawdown_views = {}, {}, {}, {}
         for name in archive.namelist():
             if name.endswith(".png"):
                 with archive.open(name) as image:
@@ -217,6 +272,8 @@ def check(directory):
                             pitch_viewports.add(dimensions)
                         if name.startswith("strategy-selection/"):
                             selection_views[name.split("/")[-1]] = dimensions
+                        if name.startswith("drawdown-recovery/"):
+                            drawdown_views[name.removeprefix("drawdown-recovery/")] = dimensions
                         if name.startswith("rolling-selection/"):
                             rolling_views[name.removeprefix("rolling-selection/")] = dimensions
                         if name.startswith("return-evidence/"):
@@ -232,6 +289,9 @@ def check(directory):
         if (rolling_views.get("chromium-results.png") != (1440, 900) or rolling_views.get("webkit-results.png") != (390, 844)
                 or not any("test_rolling_selection_browser" in test.get("classname", "") for suite in reports for test in suite.iter("testcase"))):
             raise ValueError("Rolling selection is missing its installed desktop or phone browser evidence")
+        if (drawdown_views.get("chromium-results.png") != (1440, 900) or drawdown_views.get("webkit-results.png") != (390, 844)
+                or not any("test_drawdown_browser" in t.get("classname", "") for suite in reports for t in suite.iter("testcase"))):
+            raise ValueError("Drawdown recovery lacks installed desktop and phone browser evidence")
         required_return_views = {"chromium-desktop-results.png": (1440, 900),
                                  "webkit-mobile-results.png": (390, 844), "webkit-mobile-offline.png": (390, 844)}
         if any(return_viewports.get(name) != size for name, size in required_return_views.items()):

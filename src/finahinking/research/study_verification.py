@@ -5,7 +5,7 @@ import math
 REL_TOL, ABS_TOL = 1e-9, 1e-10
 
 
-def compare_results(study_ref, version, expected_results, actual):
+def compare_results(study_ref, version, expected_results, actual, *, rel_tol=REL_TOL, abs_tol=ABS_TOL):
     checked = count = 0
     mismatches = []
     absent = object()
@@ -25,7 +25,7 @@ def compare_results(study_ref, version, expected_results, actual):
         if type(expected) in (float, int) and type(recalculated) in (float, int):
             # Counts and identifiers may arrive as 1.0, but must match the recomputed integer exactly.
             matches = (expected == recalculated if type(recalculated) is int
-                       else math.isclose(expected, recalculated, rel_tol=REL_TOL, abs_tol=ABS_TOL))
+                       else math.isclose(expected, recalculated, rel_tol=rel_tol, abs_tol=abs_tol))
         else:
             matches = type(expected) is type(recalculated) and expected == recalculated
         if not matches:
@@ -35,5 +35,5 @@ def compare_results(study_ref, version, expected_results, actual):
                                    "actual": None if recalculated is absent else recalculated})
     compare(expected_results, actual, "results")
     return {"study_ref": study_ref, "matches": count == 0, "checked": checked,
-            "difference_count": count, "differences": mismatches, "relative_tolerance": REL_TOL,
-            "absolute_tolerance": ABS_TOL, "method_version": version}
+            "difference_count": count, "differences": mismatches, "relative_tolerance": rel_tol,
+            "absolute_tolerance": abs_tol, "method_version": version}

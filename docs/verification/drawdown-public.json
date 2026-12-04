@@ -1,0 +1,133 @@
+{
+  "schema": "finathink.drawdown-public-check.v1",
+  "status": "passed",
+  "source_ref": "f14dbf432ce2eeadfe62113bba48f31ff51211c0fa18949a04bb3dc16fdceb49",
+  "study_ref": "6c20addf4fbb5e996b36c7a77302ac3a1ada163bc19e58cd30238cfed359f822",
+  "sources": {
+    "industry": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/10_Industry_Portfolios_CSV.zip",
+      "vintage": "202609",
+      "zip_bytes": 118931,
+      "zip_sha256": "cee051709825e60cc38f2aff01c2dec52265aa7ea4a1fefa023a2c8114a5166e",
+      "csv_member": "10_Industry_Portfolios.csv",
+      "csv_bytes": 495898,
+      "csv_sha256": "921e2df7ae95355cf9030aebc8b2033c267f3153fb99a676ff912b3ea65d1ed3",
+      "monthly_rows": 1203,
+      "first_month": "192607",
+      "last_month": "202609"
+    },
+    "market": {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+      "vintage": "202609",
+      "zip_bytes": 13078,
+      "zip_sha256": "b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618",
+      "csv_member": "F-F_Research_Data_Factors.csv",
+      "csv_bytes": 52533,
+      "csv_sha256": "a3894d74d553cab812eabbe706bdbf443c97eb20b24b05e3e5f3ce47e46b90bb",
+      "monthly_rows": 1203,
+      "first_month": "192607",
+      "last_month": "202609"
+    }
+  },
+  "observations": 240,
+  "checked_points": 720,
+  "max_abs_error_pp": 1.7763568394002505e-15,
+  "ending_depth_pct": {
+    "benchmark": 10.484417884992485,
+    "portfolio": 0.0,
+    "relative": 51.171494422934224
+  },
+  "tracks": {
+    "benchmark": {
+      "summary": {
+        "episode_count": 18,
+        "interrupted_count": 0,
+        "longest_periods": 93,
+        "max_depth_pct": 64.74297877587207,
+        "observations": 240,
+        "open_count": 1,
+        "recovered_count": 17,
+        "segments": 1,
+        "underwater_periods": 206,
+        "valid": 240
+      },
+      "worst": {
+        "depth_pct": 64.74297877587207,
+        "end": "2022-03-31",
+        "from_trough": 24,
+        "peak": "2014-06-30",
+        "periods": 93,
+        "recovered": "2022-03-31",
+        "segment": 1,
+        "start": "2014-07-31",
+        "status": "recovered",
+        "to_trough": 69,
+        "trough": "2020-03-31",
+        "underwater_periods": 92
+      }
+    },
+    "portfolio": {
+      "summary": {
+        "episode_count": 21,
+        "interrupted_count": 0,
+        "longest_periods": 72,
+        "max_depth_pct": 57.73504997975917,
+        "observations": 240,
+        "open_count": 0,
+        "recovered_count": 21,
+        "segments": 1,
+        "underwater_periods": 194,
+        "valid": 240
+      },
+      "worst": {
+        "depth_pct": 57.73504997975917,
+        "end": "2024-12-31",
+        "from_trough": 24,
+        "peak": "2021-11-30",
+        "periods": 37,
+        "recovered": "2024-12-31",
+        "segment": 1,
+        "start": "2021-12-31",
+        "status": "recovered",
+        "to_trough": 13,
+        "trough": "2022-12-31",
+        "underwater_periods": 36
+      }
+    },
+    "relative": {
+      "summary": {
+        "episode_count": 12,
+        "interrupted_count": 0,
+        "longest_periods": 50,
+        "max_depth_pct": 79.73839096221096,
+        "observations": 240,
+        "open_count": 1,
+        "recovered_count": 11,
+        "segments": 1,
+        "underwater_periods": 145,
+        "valid": 240
+      },
+      "worst": {
+        "depth_pct": 79.73839096221096,
+        "end": "2024-12-31",
+        "from_trough": null,
+        "peak": "2020-10-31",
+        "periods": 50,
+        "recovered": null,
+        "segment": 1,
+        "start": "2020-11-30",
+        "status": "open",
+        "to_trough": 26,
+        "trough": "2022-12-31",
+        "underwater_periods": 50
+      }
+    }
+  },
+  "clean_replay": {
+    "verified": true,
+    "checked": 3558,
+    "difference_count": 0,
+    "report_identical": true
+  },
+  "offline_report_sha256": "d46745b6d9f982371e62df33f2b3ca07a2e449e87d3b503fce4287cac95211ca"
+}

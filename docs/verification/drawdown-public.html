@@ -1,0 +1,118 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'"><title>回撤与恢复摘要</title><style>body{margin:0;background:#f4f4ed;font:16px/1.6 system-ui,sans-serif}.lab-page{box-sizing:border-box;width:min(100%,76rem);min-width:0;margin:0 auto;padding:clamp(1.1rem,3.7vw,4rem);color:#203b32}
+.lab-page *{box-sizing:border-box}.lab-page h1,.lab-page h2,.lab-page h3,.lab-page p,.lab-page dl{margin-top:0}
+.lab-page h1,.lab-page h2{font-family:"Research Serif",Georgia,"Songti SC","Noto Serif CJK SC",serif;letter-spacing:-.025em}
+.lab-intro{border-top:3px solid #244d3c;border-bottom:1px solid #b3c0b6;padding:clamp(1.3rem,3.7vw,3rem) 0 1rem;margin-bottom:1.4rem}
+.lab-intro h1,.lab-page>h1{font-size:clamp(2rem,4.5vw,3.8rem);line-height:1.12;margin:0 0 .65rem}
+.lab-intro p{color:#465c50;max-width:62ch;line-height:1.7}.lab-page h2{font-size:clamp(1.4rem,2.5vw,2.1rem);line-height:1.3}.lab-page h3{font-size:1.09rem;line-height:1.5}
+.lab-form,.lab-results,.lab-card{min-width:0;margin:1rem 0;padding:clamp(.85rem,2vw,1.5rem);border:1px solid #c2cbc0;border-radius:.24rem;background:#fbfaf6}
+.lab-page label{display:grid;gap:.35rem;min-width:0;font-weight:600;font-size:.92rem}.lab-page label[hidden]{display:none}
+.lab-page input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.lab-page select,.lab-page textarea{font:inherit;width:100%;min-width:0;max-width:100%;padding:.55rem .65rem;color:#203b32;background:#fffefa;border:1px solid #819488;border-radius:.18rem}
+.lab-page input[type=checkbox],.lab-page input[type=radio]{accent-color:#28503f}
+.lab-page textarea,.lab-page pre,.lab-page code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em}
+.lab-page pre,.lab-page code,.lab-page dd,.lab-page small{overflow-wrap:anywhere}.lab-page pre{white-space:pre-wrap;max-height:27rem;overflow:auto}
+.lab-page label+label,.lab-form .lab-actions{margin-top:.75rem}.lab-page fieldset{min-width:0;border:1px solid #b8c7be;margin:.8rem 0;padding:.7rem}.lab-page summary{cursor:pointer;font-weight:650}
+.lab-page a{color:#20553d;text-underline-offset:.2em}.lab-page a:hover{text-decoration-thickness:2px}
+.lab-page button,.lab-page .lab-button{border:1px solid #234f3e;border-radius:.22rem;background:#244d3c;color:#fff;font:inherit;font-weight:650;padding:.55rem .95rem;min-height:2.6rem;cursor:pointer}.lab-page button:disabled{background:#d7dcd6;color:#4e6054;border-color:#afb9b0;cursor:default}
+.lab-page :focus-visible{outline:3px solid #926214;outline-offset:3px}
+.lab-actions,.lab-filter,.lab-facts{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1.15rem}
+.lab-filter{align-items:end}.lab-filter label{flex:1 1 13rem;margin:0!important}.lab-actions>a{display:inline-flex;align-items:center;min-height:2.7rem}
+.lab-facts{align-items:start}.lab-facts>div,.lab-stat{min-width:0;flex:1 1 12rem}.lab-page dt,.lab-page small,.lab-note{color:#53675a}
+.lab-page dd{margin:0}.lab-note{font-size:.88rem}.lab-error{background:#f8eee7;color:#743c23;border-inline-start:3px solid #a45e35;padding:.75rem 1rem}
+.lab-domain{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);border-top:1px solid #a3b1a7;padding:1.1rem 0 .65rem}
+.lab-domain h2{padding-top:.25rem}.lab-capability{border-bottom:1px solid #d4dbd2;padding:.45rem 0 1.05rem;margin-bottom:.65rem}.lab-capability:last-child{border-bottom:0}
+.lab-capability h3,.lab-capability p{margin:0 0 .35rem}.lab-capability dl{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:.6rem 0}.lab-capability dt{font-size:.79rem}
+.lab-scroll,.lab-table-wrap{overflow:auto;max-width:100%}.lab-table,.lab-page table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+.lab-page th,.lab-page td{padding:.52rem .45rem;border-bottom:1px solid #d1d9cf;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.lab-page th{color:#2e503f}.lab-page caption{text-align:start;font-weight:650;margin:.4rem 0}
+.lab-page table input:not([type=checkbox]):not([type=radio]){min-width:4rem}.lab-page form{max-width:100%}
+@media(max-width:700px){.lab-domain{grid-template-columns:minmax(0,1fr)}.lab-domain h2{margin-bottom:.6rem}.lab-capability dl{grid-template-columns:1fr}.lab-filter{align-items:stretch}.lab-filter label{flex-basis:100%}.lab-page{padding:.85rem}.lab-page .lab-table{font-size:.87rem}.lab-page table{table-layout:auto}.lab-page td,.lab-page th{padding:.42rem .28rem}}
+
+.portfolio-facts{margin:1rem 0}
+.portfolio-facts dd{font:600 clamp(1.15rem,2.4vw,1.65rem)/1.35 "Research Serif",Georgia,serif;font-variant-numeric:tabular-nums}
+.portfolio-page .lab-card details{margin:.8rem 0}
+.portfolio-page .lab-card details>summary{padding:.25rem 0}
+.portfolio-dates{max-height:15rem;overflow:auto;line-height:1.7;font-variant-numeric:tabular-nums}
+.portfolio-corr-positive{background:#e1eae0}.portfolio-corr-negative{background:#f4e5d9}.portfolio-corr-flat{color:#627067}
+.portfolio-page input[readonly]{background:#f1f3ed!important}
+
+#case-preview{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .lab-page .casebook-fingerprints{table-layout:fixed}
+  .casebook-fingerprints :is(th,td):first-child{width:5.25em;white-space:nowrap}
+}
+
+.lab-form .lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+.lab-grid legend { padding-inline: .3rem; font-weight: 650; }
+.lab-form .lab-grid label { margin: 0; align-content: start; }
+
+.lab-page .practice-table { min-width: 42rem; }
+.lab-page .practice-number { white-space: nowrap; }
+
+.dd-page{--ink:#183a37;--muted:#50665e;--rule:#bac7bb;--paper:#fbfaf5;--grid:#c2cec6;--accent:#246357;
+ --tint:#e2ede6;--marker:#a84c28;--back:#f4f4ed;color:var(--ink);overflow-wrap:anywhere}
+.dd-page h1,.dd-page h2,.dd-page h3{color:var(--ink)}
+.dd-head{padding:1.4rem 0 1.1rem;border-block-start:3px solid var(--accent)}
+.dd-head h1{font-size:clamp(2.4rem,5vw,4.2rem);margin:0 0 .45rem;line-height:1.1}
+.dd-head p,.dd-source p,.dd-page figcaption,.dd-page .dd-note{color:var(--muted);line-height:1.55}
+.dd-source{margin-bottom:1rem;padding:.9rem 1.1rem;border-inline-start:3px solid var(--accent);background:var(--tint)}
+.dd-source strong{font-weight:680}.dd-source p{margin:.2rem 0 0}
+.dd-page fieldset.dd-switch{padding:0;margin:0;border:0}.dd-switch legend{font-size:1rem;font-weight:650;padding:.4rem 0}
+.dd-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.dd-views input.dd-pick{position:absolute;width:1px;height:1px;margin:0;opacity:0;clip-path:inset(50%)}
+.dd-views label.dd-label{padding:.55rem 1.15rem;cursor:pointer;margin:0;border:1px solid var(--rule);
+ border-inline-end:0;background:var(--paper);font-size:.9rem;line-height:1.55;text-align:center;display:block}
+.dd-views label.dd-label:last-of-type{border-inline-end:1px solid var(--rule);border-radius:0 .25rem .25rem 0}
+.dd-views label.dd-label:first-of-type{border-radius:.25rem 0 0 .25rem}
+.dd-pick:checked+label.dd-label{background:var(--ink);color:var(--paper);box-shadow:inset 0 -3px var(--accent)}
+.dd-pick:focus-visible+label.dd-label{outline:3px solid var(--marker);outline-offset:2px;position:relative;z-index:1}
+.dd-stage{grid-column:1/-1;min-width:0}
+.dd-panel{display:none}
+#dd-portfolio:checked~.dd-stage>.dd-portfolio,#dd-benchmark:checked~.dd-stage>.dd-benchmark,
+#dd-relative:checked~.dd-stage>.dd-relative{display:block}
+.dd-page .dd-result,.dd-page .lab-card{background:var(--paper);border:1px solid var(--rule);border-radius:.25rem}
+.dd-result{margin:.95rem 0;padding:clamp(1rem,2vw,1.75rem)}.dd-result h2{margin:0 0 .3rem}
+.dd-result p{margin:0 0 .75rem}.dd-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(1rem,3vw,2.75rem);align-items:center}
+.dd-card-metric{border-inline-start:3px solid var(--marker);padding-inline-start:.85rem;font-size:.83rem}
+.dd-card-metric strong{display:block;line-height:1.14;font-family:Georgia,"Songti SC",serif;
+ font-size:clamp(2.2rem,4.6vw,4.3rem);font-weight:500;font-variant-numeric:lining-nums tabular-nums}
+.dd-page .dd-card-metric p{margin:.5rem 0 0}
+.dd-figure{margin:0}.dd-plot{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.45rem}
+.dd-figure figcaption{font-size:.82rem;margin:0 0 .4rem}
+.dd-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-variant-numeric:tabular-nums;
+ font-size:.75rem;color:var(--muted)}.dd-plot svg{display:block;width:100%;height:clamp(6.8rem,12vw,10rem);overflow:visible}
+.dd-grid{fill:none;stroke:var(--grid);stroke-width:1;vector-effect:non-scaling-stroke}
+.dd-fill{fill:var(--tint)}.dd-line{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+.dd-dot{fill:var(--accent)}.dd-draw{position:relative}.dd-marker{position:absolute;transform:translate(-50%,-50%);
+ width:.48rem;height:.48rem;border:1px solid var(--paper);border-radius:100%;background:var(--marker)}.dd-dates{display:flex;justify-content:space-between;gap:.3rem;margin-inline-start:3.85rem;
+ color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums}
+.dd-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.7rem),1fr));gap:.55rem 1rem;
+ margin:1rem 0 .55rem;padding-block-start:.75rem;border-block-start:1px solid var(--rule)}
+.dd-follow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));background:var(--tint);
+ gap:.8rem 1.5rem;padding:.85rem 1rem;border-radius:.2rem;margin:.8rem 0}.dd-follow p{margin:0;font-size:.84rem}
+.dd-follow strong{font-size:1.1rem;font-weight:620}.dd-follow dt{font-size:.82rem;color:var(--muted)}
+.dd-facts dt{font-size:.82rem;color:var(--muted)}.dd-facts dd{font-weight:650;font-variant-numeric:tabular-nums}
+.dd-page .lab-scroll{max-height:26rem}.dd-page table{font-variant-numeric:tabular-nums}
+.dd-page th,.dd-page td{min-width:4rem}.dd-page td:first-child{white-space:nowrap}.dd-page caption{font-size:.9rem}
+.dd-page details summary{padding:.35rem 0}.dd-page .dd-links{display:flex;gap:.35rem 1rem;flex-wrap:wrap;align-items:center}
+.dd-links a{display:inline-flex;align-items:center;min-height:2.75rem}.dd-page a{color:var(--accent)}
+.dd-page .dd-empty{padding:1rem 0;margin:0}.dd-page .dd-note{font-size:.88rem;margin:.65rem 0 0}
+.dd-page code{font-variant-numeric:tabular-nums}
+@media(max-width:650px){.dd-summary{grid-template-columns:1fr}.dd-views label.dd-label{padding:.55rem .2rem}
+ .dd-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-head{padding:.9rem 0}.dd-plot svg{height:7rem}}
+@media screen and (prefers-color-scheme:dark){
+ .dd-page,.dd-body{--ink:#e3ece2;--muted:#b6c8bd;--rule:#52685e;--paper:#1d2a25;--tint:#30463c;
+ --accent:#a2d8bc;--marker:#edac82;--back:#16211d;background:var(--back);color:var(--ink);--grid:#546a5e;color-scheme:dark}
+ .dd-page .lab-form,.dd-page .lab-form textarea{background:var(--paper);color:var(--ink);border-color:var(--rule)}
+ .dd-page .lab-form button{background:var(--accent);color:var(--paper)}.dd-page .lab-note,.dd-page th{color:var(--muted)}
+ .dd-page td,.dd-page th{border-color:var(--rule)}.dd-page .dd-label:hover{background:var(--tint)}
+ .dd-page :focus-visible{outline-color:var(--marker)}
+}
+@media (prefers-reduced-motion:no-preference){.dd-label{transition:background-color .12s ease-out,color .12s ease-out}}
+@media print{.dd-views{display:block}.dd-page .dd-panel{display:block}.dd-switch legend,.dd-label,.dd-links,.dd-online{display:none!important}
+ .dd-result{break-inside:avoid}.dd-page .lab-scroll{max-height:none;overflow:visible}}
+</style></head><body class="dd-body"><main class="lab-page dd-page"><header class="dd-head"><h1>回撤与恢复摘要</h1></header><div class="dd-source"><strong>美国十行业组合与市场基准</strong><p>冻结滚动重选 · 公开资料 · 月度 · 2005-01-31 至 2024-12-31</p><p>历史回顾</p></div><fieldset class="dd-switch" id="drawdown-paths"><legend>选择观察路径</legend><div class="dd-views"><input class="dd-pick" type="radio" name="dd-track" id="dd-portfolio" checked><label class="dd-label" for="dd-portfolio">组合</label><input class="dd-pick" type="radio" name="dd-track" id="dd-benchmark"><label class="dd-label" for="dd-benchmark">基准</label><input class="dd-pick" type="radio" name="dd-track" id="dd-relative"><label class="dd-label" for="dd-relative">相对财富</label><div class="dd-stage"><section class="dd-panel dd-portfolio" aria-labelledby="dd-title-portfolio"><div class="dd-result"><h2 id="dd-title-portfolio">计费后重选的回撤</h2><p class="dd-note">每个连续段从期初本金起算，此后沿用段内最高净值。</p><div class="dd-summary-only"><div class="dd-card-metric">最深回撤<strong>57.74%</strong><p>2022-12-31 触及谷底</p><p>已收复 · 谷底后 24 个月</p></div></div><dl class="dd-facts"><div><dt>前高</dt><dd>2021-11-30</dd></div><div><dt>谷底</dt><dd>2022-12-31</dd></div><div><dt>收复前高</dt><dd>2024-12-31</dd></div><div><dt>峰至收复</dt><dd>37 个月</dd></div></dl><dl class="dd-follow"><div><dt>截至 2024-12-31</dt><dd><strong>位于本段前高</strong></dd></div><div><dt>观察到历时最长的一次回撤</dt><dd><strong>72 个月</strong><p>2008-06-30 至 2014-06-30 · 已收复</p></dd></div></dl><p class="dd-note">240 / 240 期可计算，分成 1 个连续段。合计 194 期处于水下。</p><details><summary>查看每次回撤与恢复</summary><div class="lab-scroll" tabindex="0" role="region" aria-label="组合历次回撤"><table><caption>组合历次回撤</caption><thead><tr><th scope="col">前高</th><th scope="col">谷底</th><th scope="col">跌幅</th><th scope="col">收复日期</th><th scope="col">历时</th><th scope="col">观察至</th><th scope="col">结果</th></tr></thead><tbody><tr><td>2005-02-28</td><td>2005-04-30</td><td>8.86%</td><td>2005-07-31</td><td>5 个月</td><td>2005-07-31</td><td>已收复</td></tr><tr><td>2005-09-30</td><td>2005-10-31</td><td>10.16%</td><td>2006-01-31</td><td>4 个月</td><td>2006-01-31</td><td>已收复</td></tr><tr><td>2006-01-31</td><td>2006-02-28</td><td>8.14%</td><td>2006-07-31</td><td>6 个月</td><td>2006-07-31</td><td>已收复</td></tr><tr><td>2006-07-31</td><td>2006-09-30</td><td>6.93%</td><td>2006-11-30</td><td>4 个月</td><td>2006-11-30</td><td>已收复</td></tr><tr><td>2006-11-30</td><td>2007-02-28</td><td>5.29%</td><td>2007-03-31</td><td>4 个月</td><td>2007-03-31</td><td>已收复</td></tr><tr><td>2007-06-30</td><td>2007-07-31</td><td>1.1%</td><td>2007-09-30</td><td>3 个月</td><td>2007-09-30</td><td>已收复</td></tr><tr><td>2007-10-31</td><td>2007-11-30</td><td>4.34%</td><td>2007-12-31</td><td>2 个月</td><td>2007-12-31</td><td>已收复</td></tr><tr><td>2007-12-31</td><td>2008-01-31</td><td>9.11%</td><td>2008-04-30</td><td>4 个月</td><td>2008-04-30</td><td>已收复</td></tr><tr><td>2008-06-30</td><td>2009-02-28</td><td>49.15%</td><td>2014-06-30</td><td>72 个月</td><td>2014-06-30</td><td>已收复</td></tr><tr><td>2014-06-30</td><td>2014-07-31</td><td>4.71%</td><td>2014-08-31</td><td>2 个月</td><td>2014-08-31</td><td>已收复</td></tr><tr><td>2014-08-31</td><td>2014-09-30</td><td>9.38%</td><td>2015-02-28</td><td>6 个月</td><td>2015-02-28</td><td>已收复</td></tr><tr><td>2015-02-28</td><td>2016-02-29</td><td>19.29%</td><td>2017-09-30</td><td>31 个月</td><td>2017-09-30</td><td>已收复</td></tr><tr><td>2018-01-31</td><td>2018-04-30</td><td>3.29%</td><td>2018-05-31</td><td>4 个月</td><td>2018-05-31</td><td>已收复</td></tr><tr><td>2018-05-31</td><td>2018-06-30</td><td>0.41%</td><td>2018-07-31</td><td>2 个月</td><td>2018-07-31</td><td>已收复</td></tr><tr><td>2018-08-31</td><td>2018-12-31</td><td>17.68%</td><td>2019-04-30</td><td>8 个月</td><td>2019-04-30</td><td>已收复</td></tr><tr><td>2019-04-30</td><td>2019-05-31</td><td>8.54%</td><td>2019-07-31</td><td>3 个月</td><td>2019-07-31</td><td>已收复</td></tr><tr><td>2019-07-31</td><td>2019-08-31</td><td>2.59%</td><td>2019-10-31</td><td>3 个月</td><td>2019-10-31</td><td>已收复</td></tr><tr><td>2020-01-31</td><td>2020-03-31</td><td>16.08%</td><td>2020-05-31</td><td>4 个月</td><td>2020-05-31</td><td>已收复</td></tr><tr><td>2020-08-31</td><td>2020-10-31</td><td>6.93%</td><td>2020-11-30</td><td>3 个月</td><td>2020-11-30</td><td>已收复</td></tr><tr><td>2021-01-31</td><td>2021-05-31</td><td>8.36%</td><td>2021-09-30</td><td>8 个月</td><td>2021-09-30</td><td>已收复</td></tr><tr><td>2021-11-30</td><td>2022-12-31</td><td>57.74%</td><td>2024-12-31</td><td>37 个月</td><td>2024-12-31</td><td>已收复</td></tr></tbody></table></div></details></div></section><section class="dd-panel dd-benchmark" aria-labelledby="dd-title-benchmark"><div class="dd-result"><h2 id="dd-title-benchmark">固定持有的回撤</h2><p class="dd-note">每个连续段从期初本金起算，此后沿用段内最高净值。</p><div class="dd-summary-only"><div class="dd-card-metric">最深回撤<strong>64.74%</strong><p>2020-03-31 触及谷底</p><p>已收复 · 谷底后 24 个月</p></div></div><dl class="dd-facts"><div><dt>前高</dt><dd>2014-06-30</dd></div><div><dt>谷底</dt><dd>2020-03-31</dd></div><div><dt>收复前高</dt><dd>2022-03-31</dd></div><div><dt>峰至收复</dt><dd>93 个月</dd></div></dl><dl class="dd-follow"><div><dt>截至 2024-12-31</dt><dd><strong>距本段前高 10.48%</strong></dd></div><div><dt>观察到历时最长的一次回撤</dt><dd><strong>93 个月</strong><p>2014-06-30 至 2022-03-31 · 已收复</p></dd></div></dl><p class="dd-note">240 / 240 期可计算，分成 1 个连续段。合计 206 期处于水下。</p><details><summary>查看每次回撤与恢复</summary><div class="lab-scroll" tabindex="0" role="region" aria-label="基准历次回撤"><table><caption>基准历次回撤</caption><thead><tr><th scope="col">前高</th><th scope="col">谷底</th><th scope="col">跌幅</th><th scope="col">收复日期</th><th scope="col">历时</th><th scope="col">观察至</th><th scope="col">结果</th></tr></thead><tbody><tr><td>2005-02-28</td><td>2005-04-30</td><td>8.86%</td><td>2005-07-31</td><td>5 个月</td><td>2005-07-31</td><td>已收复</td></tr><tr><td>2005-09-30</td><td>2005-10-31</td><td>10.16%</td><td>2006-01-31</td><td>4 个月</td><td>2006-01-31</td><td>已收复</td></tr><tr><td>2006-01-31</td><td>2006-02-28</td><td>8.14%</td><td>2006-07-31</td><td>6 个月</td><td>2006-07-31</td><td>已收复</td></tr><tr><td>2006-07-31</td><td>2006-09-30</td><td>6.93%</td><td>2006-11-30</td><td>4 个月</td><td>2006-11-30</td><td>已收复</td></tr><tr><td>2006-11-30</td><td>2007-02-28</td><td>5.29%</td><td>2007-03-31</td><td>4 个月</td><td>2007-03-31</td><td>已收复</td></tr><tr><td>2007-06-30</td><td>2007-07-31</td><td>1.1%</td><td>2007-09-30</td><td>3 个月</td><td>2007-09-30</td><td>已收复</td></tr><tr><td>2007-10-31</td><td>2007-11-30</td><td>4.34%</td><td>2007-12-31</td><td>2 个月</td><td>2007-12-31</td><td>已收复</td></tr><tr><td>2007-12-31</td><td>2008-01-31</td><td>9.11%</td><td>2008-04-30</td><td>4 个月</td><td>2008-04-30</td><td>已收复</td></tr><tr><td>2008-06-30</td><td>2009-02-28</td><td>49.15%</td><td>2013-05-31</td><td>59 个月</td><td>2013-05-31</td><td>已收复</td></tr><tr><td>2013-05-31</td><td>2013-06-30</td><td>2.39%</td><td>2013-07-31</td><td>2 个月</td><td>2013-07-31</td><td>已收复</td></tr><tr><td>2013-07-31</td><td>2013-08-31</td><td>1.9%</td><td>2013-09-30</td><td>2 个月</td><td>2013-09-30</td><td>已收复</td></tr><tr><td>2013-12-31</td><td>2014-01-31</td><td>6.89%</td><td>2014-03-31</td><td>3 个月</td><td>2014-03-31</td><td>已收复</td></tr><tr><td>2014-06-30</td><td>2020-03-31</td><td>64.74%</td><td>2022-03-31</td><td>93 个月</td><td>2022-03-31</td><td>已收复</td></tr><tr><td>2022-03-31</td><td>2022-04-30</td><td>1.28%</td><td>2022-05-31</td><td>2 个月</td><td>2022-05-31</td><td>已收复</td></tr><tr><td>2022-05-31</td><td>2022-06-30</td><td>16.55%</td><td>2022-10-31</td><td>5 个月</td><td>2022-10-31</td><td>已收复</td></tr><tr><td>2022-11-30</td><td>2023-05-31</td><td>15.33%</td><td>2023-09-30</td><td>10 个月</td><td>2023-09-30</td><td>已收复</td></tr><tr><td>2023-09-30</td><td>2023-11-30</td><td>7.37%</td><td>2024-03-31</td><td>6 个月</td><td>2024-03-31</td><td>已收复</td></tr><tr><td>2024-03-31</td><td>2024-12-31</td><td>10.48%</td><td>—</td><td>9 个月</td><td>2024-12-31</td><td>期末仍在水下</td></tr></tbody></table></div></details></div></section><section class="dd-panel dd-relative" aria-labelledby="dd-title-relative"><div class="dd-result"><h2 id="dd-title-relative">相对财富的回撤</h2><p class="dd-note">组合财富除以同期基准财富，衡量相对优势从前高回吐多少。</p><div class="dd-summary-only"><div class="dd-card-metric">最深回撤<strong>79.74%</strong><p>2022-12-31 触及谷底</p><p>期末仍在水下</p></div></div><dl class="dd-facts"><div><dt>前高</dt><dd>2020-10-31</dd></div><div><dt>谷底</dt><dd>2022-12-31</dd></div><div><dt>收复前高</dt><dd>期末仍在水下</dd></div><div><dt>从前高至段末</dt><dd>50 个月</dd></div></dl><dl class="dd-follow"><div><dt>截至 2024-12-31</dt><dd><strong>距本段前高 51.17%</strong></dd></div><div><dt>观察到历时最长的一次回撤</dt><dd><strong>50 个月</strong><p>2010-12-31 至 2015-02-28 · 已收复</p></dd></div></dl><p class="dd-note">240 / 240 期可计算，分成 1 个连续段。合计 145 期处于水下。</p><details><summary>查看每次回撤与恢复</summary><div class="lab-scroll" tabindex="0" role="region" aria-label="相对财富历次回撤"><table><caption>相对财富历次回撤</caption><thead><tr><th scope="col">前高</th><th scope="col">谷底</th><th scope="col">跌幅</th><th scope="col">收复日期</th><th scope="col">历时</th><th scope="col">观察至</th><th scope="col">结果</th></tr></thead><tbody><tr><td>2010-12-31</td><td>2012-02-29</td><td>31.07%</td><td>2015-02-28</td><td>50 个月</td><td>2015-02-28</td><td>已收复</td></tr><tr><td>2015-03-31</td><td>2015-04-30</td><td>6.9%</td><td>2015-06-30</td><td>3 个月</td><td>2015-06-30</td><td>已收复</td></tr><tr><td>2015-07-31</td><td>2015-10-31</td><td>4.68%</td><td>2015-12-31</td><td>5 个月</td><td>2015-12-31</td><td>已收复</td></tr><tr><td>2015-12-31</td><td>2016-12-31</td><td>22.5%</td><td>2017-08-31</td><td>20 个月</td><td>2017-08-31</td><td>已收复</td></tr><tr><td>2017-08-31</td><td>2017-12-31</td><td>6.59%</td><td>2018-02-28</td><td>6 个月</td><td>2018-02-28</td><td>已收复</td></tr><tr><td>2018-02-28</td><td>2018-04-30</td><td>14.64%</td><td>2018-12-31</td><td>10 个月</td><td>2018-12-31</td><td>已收复</td></tr><tr><td>2018-12-31</td><td>2019-01-31</td><td>0.94%</td><td>2019-02-28</td><td>2 个月</td><td>2019-02-28</td><td>已收复</td></tr><tr><td>2019-05-31</td><td>2019-06-30</td><td>0.75%</td><td>2019-07-31</td><td>2 个月</td><td>2019-07-31</td><td>已收复</td></tr><tr><td>2019-08-31</td><td>2019-09-30</td><td>2.31%</td><td>2019-10-31</td><td>2 个月</td><td>2019-10-31</td><td>已收复</td></tr><tr><td>2019-11-30</td><td>2019-12-31</td><td>2.26%</td><td>2020-01-31</td><td>2 个月</td><td>2020-01-31</td><td>已收复</td></tr><tr><td>2020-03-31</td><td>2020-04-30</td><td>13.14%</td><td>2020-07-31</td><td>4 个月</td><td>2020-07-31</td><td>已收复</td></tr><tr><td>2020-10-31</td><td>2022-12-31</td><td>79.74%</td><td>—</td><td>50 个月</td><td>2024-12-31</td><td>期末仍在水下</td></tr></tbody></table></div></details></div></section></div></div></fieldset><details class="lab-card"><summary>计算口径与来源指纹</summary><p>每期先计入简单收益，再比较该期末财富与本段前高。资料缺失或声明新连续段时，分别建段。段首第一期就出现亏损时，前高记为「该段期初」。净值停留在同一前高时，使用最后一次前高日期。</p><p>历时从前高计至首次收复或本段最后可观察的一期。月度收益按月计，逐期收益按观测期计。仍在水下的路径随新资料继续观察。</p><p>方法版本 <code>drawdown-paths.v1</code></p><p>来源指纹 <code>f14dbf432ce2eeadfe62113bba48f31ff51211c0fa18949a04bb3dc16fdceb49</code></p><p>回撤研究指纹 <code>6c20addf4fbb5e996b36c7a77302ac3a1ada163bc19e58cd30238cfed359f822</code></p></details></main></body></html>

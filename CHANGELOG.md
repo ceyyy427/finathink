@@ -74,6 +74,11 @@ renamed repository's remote `main` through PR #2.
   gate evidence. A GitHub release is not claimed until a maintainer publishes
   the tagged artifact.
 
+## 0.4.6 - 2026-12-03
+
+- 新增回撤与恢复研究。沿用收益实验或滚动重选的冻结记录，逐期查看组合、基准和相对财富从前高下跌、触底和收复的过程。
+- 公开算例提供美国十行业 240 个持有月的离线报告与独立核算记录。安装验收覆盖从 v0.4.5 升级、恢复旧档案，以及在两台机器上重做同一研究。[安装和复核步骤](docs/INSTALL_FIRST_REPORT.md)
+
 ## 0.4.5 - 2026-12-02
 
 - 新增滚动重选。可从一份已冻结的候选研究回看当时可用的共同月份，定期重选策略，并与最初入选方案及市场基准比较。逐次决定记录入选者、换选成本和持有期覆盖。[滚动方法与公开算例](docs/ROLLING_SELECTION.md)

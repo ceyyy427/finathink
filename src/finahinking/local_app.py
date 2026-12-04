@@ -1959,7 +1959,8 @@ class LocalApplication:
         """Return ``(status, content_type, payload)`` without requiring a socket."""
 
         parsed = urlsplit(path)
-        query = parse_qs(parsed.query) if query is None else query
+        if query is None:
+            query = parse_qs(parsed.query, keep_blank_values=parsed.path.removeprefix("/api").startswith("/research/drawdown-recovery"))
         clean = parsed.path.rstrip("/") or "/"
         if (lab_response := lab_route(self, method, clean, query, body)) is not None:
             return lab_response
@@ -3014,9 +3015,8 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._safe_origin():
             self._send(403, "application/json", {"error": "loopback origin required"})
             return
-        parsed = urlsplit(self.path)
         try:
-            status, content_type, payload = self._application().route("GET", parsed.path, query=parse_qs(parsed.query))
+            status, content_type, payload = self._application().route("GET", self.path)
             self._send(status, content_type, payload)
         except (AttributeError, KeyError, ValueError, TypeError, RuntimeError, OSError, sqlite3.Error):
             self._send(503, "application/json", {"error": "本地服务暂时无法完成请求，请检查应用状态与磁盘空间。", "action": "打开诊断与恢复页面，重新读取记录后重试。"})
@@ -3037,6 +3037,11 @@ class _Handler(BaseHTTPRequestHandler):
         request_path = urlsplit(self.path).path.rstrip("/")
         selection_post = re.fullmatch(r"/(?:api/)?research/strategy-selection(?:/(?:verify|restore|extend))?", request_path)
         replay_post = re.fullmatch(r"/(?:api/)?research/selection-replay(?:/(?:verify|restore|extend))?", request_path)
+        drawdown_verify = request_path in ("/research/drawdown-recovery/verify", "/api/research/drawdown-recovery/verify")
+        if drawdown_verify:
+            from .research.drawdown_study import MAX_BYTES
+
+            body_limit = 3 * MAX_BYTES + 65536
         if replay_post:
             # A 650 kB CSV can expand by up to three times in a native form.
             body_limit = 3 * 650_000 + 65536
@@ -3098,7 +3103,7 @@ class _Handler(BaseHTTPRequestHandler):
             body = {key: (items[-1] if len(items) == 1 else items) for key, items in values.items()}
         else:
             try:
-                if selection_post or replay_post or request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
+                if drawdown_verify or selection_post or replay_post or request_path in {"/api/research/casebook/verify", "/api/research/casebook/restore",
                                     "/api/research/casebook/export", "/api/research/return-evidence",
                                     "/api/research/return-evidence/verify", "/api/research/return-evidence/restore",
                                     "/api/research/return-evidence/rerun"}:
@@ -3116,7 +3121,7 @@ class _Handler(BaseHTTPRequestHandler):
                 # Native forms include this header-mode-only control even
                 # when Bearer/no-auth was selected. Keep JSON API validation strict.
                 body.pop("auth_header", None)
-            candidate_request = bool(selection_post or replay_post)
+            candidate_request = bool(drawdown_verify or selection_post or replay_post)
             snapshot_view = parse_qs(parsed.query, keep_blank_values=candidate_request) if candidate_request or parsed.path.rstrip("/") in {
                 "/api/research/snapshots/sample", "/api/research/snapshots/capture",
                 "/research/return-evidence", "/api/research/return-evidence",

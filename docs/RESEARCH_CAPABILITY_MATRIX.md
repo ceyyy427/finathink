@@ -1,6 +1,6 @@
 # 从研究问题选择工具
 
-在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 39 个问题。用“五池”“事件”“ETF”“重选”“成本”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
+在首页打开「按研究问题查找能力」。能力矩阵收录 7 个领域的 41 个问题。用“五池”“事件”“ETF”“重选”“成本”“回撤”“前高”等词检索，或按领域筛选。展开某一项的「所需数据与证据」，可核对输入、适用范围和结果。
 
 | 我想做什么 | 可以获得什么 | 在应用中打开 |
 | --- | --- | --- |
@@ -111,6 +111,7 @@ ollama serve
 | 在新工作区保存复核一致的档案，再用同份收益换模型或窗口 | `POST /api/research/return-evidence/restore`、`POST /api/research/return-evidence/rerun` |
 | 下载收益证据与离线报告 | `GET /api/research/return-evidence?ref=…`、`GET /api/research/return-evidence/report?ref=…` |
 | 冻结候选、追加观察、复核或恢复 | `POST /api/research/strategy-selection`，同入口下的 `/extend`、`/verify`、`/restore` |
+| 回撤深度、恢复时长、相对基准的优势回吐 | `GET /api/research/drawdown-recovery` 可带 `return_ref` 或 `replay_ref`，查看组合、基准与相对财富的路径；同入口下的 `/report` 和 `/verify` 用于离线阅读与复核。[十行业案例与方法](DRAWDOWN_RECOVERY.md) |
 | 滚动重选、对照固定持有与换选成本 | `POST /api/research/selection-replay`，同入口下的 `/verify`、`/restore`、`/report`。用 `replay_ref` 可将计费后的路径带入收益证据实验室。[步骤与十行业案例](ROLLING_SELECTION.md) |
 | 冻结 Pitch 并观察到期结果 | `POST /api/research/pitch`、`POST /api/research/pitch/observe` |
 | 核对本机方法资料 | `GET /api/research/method-check` |
